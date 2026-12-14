@@ -206,8 +206,20 @@ export const App: React.FC = () => {
     }
   }, [events, elapsedSec, applyHeaderUpdate]);
 
+  const isResearchV1 = header?.config?.engine === 'research-v1';
+
   // Aggregate agent info
   const roster: AgentInfo[] = useMemo(() => {
+    if (isResearchV1) {
+      return Object.entries(agentsState).map(([name, state]) => ({
+        slug: name,
+        name,
+        team: state.team || 'research',
+        status: state.status,
+        tokens: state.tokens,
+        activity: state.activity,
+      }));
+    }
     return INITIAL_ROSTER.map((item) => {
       const state = agentsState[item.slug];
       return {
@@ -219,7 +231,7 @@ export const App: React.FC = () => {
         activity: state?.activity,
       };
     });
-  }, [agentsState]);
+  }, [agentsState, isResearchV1]);
 
   // Derive five-stage rail
   const stages: StageInfo[] = useMemo(() => {
@@ -267,7 +279,7 @@ export const App: React.FC = () => {
   const activeAgentInfo = roster.find((a) => a.slug === activeAgentSlug);
   const activeAgentName = activeAgentInfo ? activeAgentInfo.name : null;
 
-  const currentVerdict = liveVerdict || header?.verdict || null;
+  const currentVerdict = isResearchV1 ? null : liveVerdict || header?.verdict || null;
   const agentsDone = roster.filter((a) => a.status === 'done').length;
 
   const reportMatch = currentPath.match(/^\/reports\/([^/]+)\/([^/]+)/);
@@ -317,7 +329,11 @@ export const App: React.FC = () => {
           />
 
           {/* Persistent verdict band */}
-          <VerdictBand
+          {isResearchV1 ? (
+            <div className="border-b border-rule bg-paper px-10 py-3 text-sm text-ink" role="status">
+              TradingAgents v1 research · {header?.status ?? 'pending'} · {elapsedFormatted}
+            </div>
+          ) : <VerdictBand
             verdict={currentVerdict}
             runStatus={header?.status}
             activeAgent={activeAgentName}
@@ -327,10 +343,10 @@ export const App: React.FC = () => {
             reportsDone={reportsCount}
             totalReports={7}
             elapsedFormatted={elapsedFormatted}
-          />
+          />}
 
-          {/* Five-stage linear rail */}
-          <StageRail stages={stages} />
+          {/* The five-stage trading rail belongs only to the classic graph. */}
+          {!isResearchV1 && <StageRail stages={stages} />}
 
           {/* Main body split */}
           <div className="grid grid-cols-[minmax(0,1fr)_364px] grow">
@@ -343,7 +359,7 @@ export const App: React.FC = () => {
               stats={liveStats ?? header?.stats}
               header={header}
               reportsDone={reportsCount}
-              totalReports={7}
+              totalReports={isResearchV1 ? 1 : 7}
               elapsedFormatted={elapsedFormatted}
               tokenHistory={tokenHistory}
             />

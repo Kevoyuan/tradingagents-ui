@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 
 
@@ -36,6 +37,12 @@ class ServerSettings:
         else:
             env_stub = os.environ.get("TRADINGAGENTS_STUB", "").lower()
             self.use_stub = env_stub in ("1", "true", "yes")
+
+        bin_value = os.environ.get("TRADINGAGENTS_RESEARCH_CLI", "").strip()
+        located = bin_value or shutil.which("tradingagents")
+        self.research_cli = Path(located).expanduser() if located else None
+        self.research_base_url = os.environ.get("TRADINGAGENTS_RESEARCH_BASE_URL", "").strip()
+        self.research_model = os.environ.get("TRADINGAGENTS_RESEARCH_MODEL", "").strip()
 
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         self.logs_dir.mkdir(parents=True, exist_ok=True)

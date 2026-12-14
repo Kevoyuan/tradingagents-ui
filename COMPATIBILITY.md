@@ -1,5 +1,10 @@
 # Upstream TradingAgents Compatibility Matrix
 
+**Current entry point:** the separate TypeScript CLI `@tauric/tradingagents@1.0.3`,
+using the public one-question JSONL envelope (`v: 1`). The Python contract below
+only applies to the optional classic workflow (`.[legacy]`). A 1.x Git tag is
+not an installable Python package or a drop-in replacement for the legacy graph.
+
 This document tracks compatibility between `tradingagents-ui` and the upstream [TradingAgents](https://github.com/TauricResearch/TradingAgents) library.
 
 ## Verified Upstream Releases

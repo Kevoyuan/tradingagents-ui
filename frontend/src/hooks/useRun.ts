@@ -78,6 +78,8 @@ export function useRun(initialRunId?: string | null) {
   // Start a new run
   const startRun = async (params: {
     ticker: string;
+    engine?: 'legacy' | 'research-v1';
+    question?: string;
     tradeDate?: string;
     useStub?: boolean;
     stepDelay?: number;
@@ -97,6 +99,8 @@ export function useRun(initialRunId?: string | null) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ticker: params.ticker,
+          engine: params.engine,
+          question: params.question,
           trade_date: params.tradeDate || new Date().toISOString().split('T')[0],
           use_stub: params.useStub !== undefined ? params.useStub : false,
           step_delay: params.stepDelay !== undefined ? params.stepDelay : 0.0,
@@ -122,7 +126,8 @@ export function useRun(initialRunId?: string | null) {
       }
 
       if (!res.ok) {
-        throw new Error(`Failed to start run: ${res.statusText}`);
+        const data = await res.json().catch(() => null);
+        throw new Error(typeof data?.detail === 'string' ? data.detail : `Failed to start run: ${res.statusText}`);
       }
 
       const result = await res.json();

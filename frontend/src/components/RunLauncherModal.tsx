@@ -6,6 +6,8 @@ interface RunLauncherModalProps {
   onClose: () => void;
   onStart: (params: {
     ticker: string;
+    engine?: 'legacy' | 'research-v1';
+    question?: string;
     tradeDate: string;
     stepDelay: number;
     provider?: string;
@@ -24,6 +26,10 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
   onStart,
   isLoading,
 }) => {
+  const [engine, setEngine] = useState<'legacy' | 'research-v1'>('legacy');
+  const [researchAvailable, setResearchAvailable] = useState(false);
+  const [legacyAvailable, setLegacyAvailable] = useState(true);
+  const [question, setQuestion] = useState('');
   const [catalog, setCatalog] = useState<ProviderCatalog | null>(null);
   const [preferences, setPreferences] = useState<UserPreferencesResponse | null>(null);
 
@@ -66,6 +72,21 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
     }
 
     init();
+    fetch('/api/engines')
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((engines) => {
+        if (!mounted) return;
+        const research = engines?.research_v1 === true;
+        setResearchAvailable(research);
+        setLegacyAvailable(engines?.legacy !== false);
+        setEngine(research ? 'research-v1' : 'legacy');
+      })
+      .catch(() => {
+        if (mounted) {
+          setResearchAvailable(false);
+          setEngine('legacy');
+        }
+      });
     return () => {
       mounted = false;
     };
@@ -117,13 +138,11 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
       await onStart({
         ticker: ticker.trim().toUpperCase(),
         tradeDate,
-        stepDelay,
-        provider,
-        quickModel,
-        deepModel,
-        depth: depthVal,
-        analysts: preferences?.analysts,
-        useStub,
+        stepDelay: engine === 'legacy' ? stepDelay : 0,
+        engine,
+        ...(engine === 'research-v1'
+          ? { question: question.trim() || undefined }
+          : { provider, quickModel, deepModel, depth: depthVal, analysts: preferences?.analysts, useStub }),
       });
       onClose();
     } catch (err: unknown) {
@@ -163,6 +182,16 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {researchAvailable && (
+            <label className="block text-xs font-bold uppercase text-faint">
+              Engine
+              <select aria-label="Engine" className="block w-full border border-rule p-2 text-ink"
+                value={engine} onChange={(e) => setEngine(e.target.value === 'research-v1' ? 'research-v1' : 'legacy')}>
+                <option value="research-v1">TradingAgents v1 research</option>
+                {legacyAvailable && <option value="legacy">Classic analyst workflow</option>}
+              </select>
+            </label>
+          )}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label
@@ -202,6 +231,21 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
             </div>
           </div>
 
+          {!researchAvailable && !legacyAvailable && (
+            <p className="text-xs text-mut">No live engine configured. Set up TradingAgents v1 on the server, or use Stub Run.</p>
+          )}
+          {engine === 'research-v1' ? (
+            <div>
+              <label htmlFor="research-question" className="block text-xs font-bold uppercase text-faint">
+                Research question (optional)
+              </label>
+              <textarea id="research-question" rows={3} maxLength={4000} value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                className="w-full border border-rule p-2 text-sm text-ink"
+                placeholder="What should the research focus on?" />
+              <p className="text-xs text-mut">Uses the server-configured provider. Produces a research report with sources, not a trade verdict.</p>
+            </div>
+          ) : <>
           <div>
             <label
               htmlFor="provider-select"
@@ -305,6 +349,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
             </label>
           </div>
 
+          </>}
           <div className="pt-4 flex justify-end gap-3 border-t border-rule">
             <button
               type="button"
@@ -315,7 +360,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || (engine === 'legacy' && !legacyAvailable && !useStub)}
               className="px-5 py-2 text-xs font-bold uppercase tracking-wider bg-ink text-paper border border-ink hover:bg-transparent hover:text-ink cursor-pointer disabled:opacity-50 transition-colors"
               data-testid="launcher-submit"
             >

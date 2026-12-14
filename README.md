@@ -1,10 +1,10 @@
 # TradingAgents UI
 
-A local web app for running [TradingAgents](https://github.com/TauricResearch/TradingAgents) analyses and reading the resulting reports. The interface is a React single-page app served by a FastAPI backend; the analysis engine is the upstream `tradingagents` package, unmodified.
+A local web app for running [TradingAgents](https://github.com/TauricResearch/TradingAgents) analyses and reading the resulting reports. The interface is a React single-page app served by a FastAPI backend; the primary engine is the unmodified upstream TradingAgents v1 CLI.
 
 [中文说明](README_zh.md)
 
-**Compatible with TradingAgents v0.5.0**
+**TradingAgents v1.0.3 research, plus optional classic v0.5.0 support.**
 
 ![TradingAgents UI analysis monitor](images/trade-ui-monitor.png)
 
@@ -42,7 +42,7 @@ The frontend is built with React, Vite, and TypeScript. Build the static assets 
 bash scripts/build-frontend.sh
 ```
 
-Compiled assets are written to `trade_ui/static/` and packaged into wheels, so pip installs do not need Node at runtime.
+Compiled assets are written to `trade_ui/static/` and packaged into wheels, so rendering the UI needs no frontend build tools at runtime. The v1 research engine itself needs Node.js 22+.
 
 ### macOS
 
@@ -114,12 +114,37 @@ Reports are stored under:
 
 The latest complete report is linked at `~/.tradingagents/latest_report.md` when the operating system permits symlinks.
 
-## TradingAgents Compatibility
+## TradingAgents v1 research (recommended)
 
-This release supports TradingAgents `>=0.5.0,<0.6` and installs the exact `v0.5.0` tag
-by default. The in-app updater also installs the tag shown in its update prompt.
+Install Node.js 22+ and the pinned upstream CLI, then configure the supported model route
+and the necessary keys in the environment that starts the UI:
 
-See [COMPATIBILITY.md](COMPATIBILITY.md) for the verified upstream releases and interface symbol contract matrix.
+```bash
+npm install -g @tauric/tradingagents@1.0.3
+export TRADINGAGENTS_RESEARCH_CLI="$(command -v tradingagents)"
+export TRADINGAGENTS_RESEARCH_MODEL="deepseek/deepseek-v4-flash"
+# Set DEEPSEEK_API_KEY in this shell. Set TAURIC_API_KEY to enable Tauric data.
+trade-ui
+```
+
+Open **Start Analysis Run** and enter a ticker, date and optional research question.
+The UI uses the public headless JSONL stream, displays specialist progress and saves the
+answer with its evidence in **Reports**. The report is research, not a Buy/Sell signal.
+A date is submitted to the engine as a research cutoff, not enforced as a historical
+backtest; always check what the sources actually cover. A capped answer, if present,
+is retained and explicitly marked partial. No order placement or account sync is added.
+
+The CLI inherits only the selected host provider key and optionally the Tauric data key;
+it does not read the classic UI credential file or reuse an upstream local session.
+For an administrator-configured compatible model server use an
+`openai-compatible/model-id` route, `TRADINGAGENTS_RESEARCH_BASE_URL` and
+`TRADINGAGENTS_MODEL_API_KEY` if required. The server environment, not the web request,
+controls the executable, provider and endpoint. Starting v1 runs is restricted to localhost.
+
+To keep executing the old five-stage Python workflow, install the optional extra with
+`uv pip install -e ".[legacy]"` (pinned to Python upstream `v0.5.0`).
+Old report files are read without installing it. A research run uses a separate
+file even if an old workflow already reported the same ticker and day.
 
 ## Documentation
 
@@ -132,7 +157,7 @@ See [COMPATIBILITY.md](COMPATIBILITY.md) for the verified upstream releases and 
 ## Development
 
 ```bash
-uv pip install -e ".[dev]"
+uv pip install -e ".[dev,legacy]"
 bash scripts/build-frontend.sh
 pytest tests/
 pytest tradingagents_contract/

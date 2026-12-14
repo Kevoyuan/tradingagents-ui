@@ -11,10 +11,11 @@ dependencies = [
     "fastapi>=0.100.0",
     "uvicorn>=0.20.0",
     "python-dotenv>=1.0.0",
-    "tradingagents @ git+https://github.com/TauricResearch/TradingAgents.git@v0.5.0",
+    "pydantic>=2.0",
 ]
 
 [project.optional-dependencies]
+legacy = ["tradingagents @ git+https://github.com/TauricResearch/TradingAgents.git@v0.5.0"]
 bedrock = ["langchain-aws>=1.5.0"]
 dev = [
     "build>=1.2.0",

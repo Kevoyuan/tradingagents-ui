@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import AsyncIterator
+from ipaddress import ip_address
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,7 @@ from trade_ui.report_index import (
 from trade_ui.server.export import export_manager, resolve_report_dir
 from trade_ui.server.models import RunConfig, RunHeader
 from trade_ui.server.registry import (
+    ResearchUnavailableError,
     RunConflictError,
     RunNotFoundError,
     RunNotRunningError,
@@ -39,10 +41,30 @@ def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def _is_local(request: Request) -> bool:
+    try:
+        return bool(request.client and ip_address(request.client.host).is_loopback)
+    except ValueError:
+        return False
+
+
+@router.get("/engines")
+def available_engines(request: Request) -> dict[str, bool]:
+    """Describe the opt-in v1 engine without exposing local paths or credentials."""
+    registry = get_registry(request)
+    return {"research_v1": _is_local(request) and registry.research_available,
+            "legacy": registry.legacy_available}
+
+
 @router.post("/runs", status_code=status.HTTP_201_CREATED)
 def create_run(config: RunConfig, request: Request) -> dict[str, Any]:
     """Start a new analysis run. Returns 409 Conflict if another run is active."""
     registry = get_registry(request)
+    research = config.engine == "research-v1" or (
+        config.engine is None and registry.research_available and not config.use_stub
+    )
+    if research and not _is_local(request):
+        raise HTTPException(status_code=403, detail="TradingAgents v1 runs are available only from localhost.")
     try:
         header = registry.start_run(config)
         return {
@@ -51,6 +73,10 @@ def create_run(config: RunConfig, request: Request) -> dict[str, Any]:
             "ticker": header.ticker,
             "trade_date": header.trade_date,
         }
+    except ResearchUnavailableError as err:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(err)) from err
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err)) from err
     except RunConflictError as err:
         active_id = registry.get_active_run_id()
         raise HTTPException(
