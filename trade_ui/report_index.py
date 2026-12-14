@@ -9,11 +9,11 @@ Implements Phase P2 from webapp-migration-plan.md:
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
-from tradingagents.agents.utils.rating import parse_rating
 
 from trade_ui.server.models import VerdictPayload
 
@@ -187,6 +187,18 @@ def _extract_section_text(text: str, label: str) -> str | None:
     return val if val else None
 
 
+def _archived_rating(text: str) -> str | None:
+    """Read an old report's plain-text verdict without importing its engine."""
+    ratings = r"Buy|Overweight|Hold|Underweight|Sell"
+    text = unicodedata.normalize("NFKC", text)
+    explicit = re.compile(rf"\brating\b[ *]*[:—–-][ *]*({ratings})\b", re.IGNORECASE)
+    labels = explicit.findall(text)
+    if labels:
+        return labels[-1].capitalize()
+    values = {word.capitalize() for word in re.findall(rf"\b({ratings})\b", text, re.IGNORECASE)}
+    return values.pop() if len(values) == 1 else None
+
+
 def extract_verdict(
     report_dir: Path | str,
     fallback_to_trader: bool = True,
@@ -212,8 +224,8 @@ def extract_verdict(
 
     if pm_file.is_file():
         pm_text = pm_file.read_text(encoding="utf-8")
-        if pm_text.strip():
-            rating = parse_rating(pm_text)
+        rating = _archived_rating(pm_text)
+        if rating is not None:
             price_target = _extract_numeric_field(pm_text, "Price Target")
             executive_summary = _extract_section_text(pm_text, "Executive Summary")
             entry_price = _extract_numeric_field(pm_text, "Entry Price")
@@ -242,8 +254,8 @@ def extract_verdict(
 
     if trader_file.is_file():
         trader_text = trader_file.read_text(encoding="utf-8")
-        if trader_text.strip():
-            rating = parse_rating(trader_text)
+        rating = _archived_rating(trader_text)
+        if rating is not None:
             price_target = _extract_numeric_field(trader_text, "Price Target")
             executive_summary = _extract_section_text(trader_text, "Executive Summary") or _extract_section_text(
                 trader_text, "Reasoning"
@@ -316,6 +328,24 @@ def load_report_sections(
                     blocks=blocks,
                 )
             )
+
+    research_blocks = []
+    for research in sorted(path.glob("research-v1-*.md")):
+        if research.is_symlink() or not research.is_file():
+            continue
+        run_id = research.stem.removeprefix("research-v1-")
+        if not re.fullmatch(r"[0-9a-f]{8}", run_id):
+            continue
+        content = research.read_text(encoding="utf-8")
+        if content.strip():
+            research_blocks.append(AgentBlock(
+                name=f"Research run {run_id}",
+                slug=f"research-v1-{run_id}",
+                markdown=normalize_headings(content, demote_by=demote_by) if normalize else content,
+                complete=not content.startswith("> **Partial research:**"),
+            ))
+    if research_blocks:
+        sections.append(ReportSection(title="TradingAgents v1 Research", slug="research-v1", blocks=research_blocks))
 
     return sections
 

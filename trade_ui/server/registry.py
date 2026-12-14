@@ -5,18 +5,25 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import threading
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from trade_ui.server.config import ServerSettings
 from trade_ui.server.event_bus import EventBus
 from trade_ui.server.models import RunConfig, RunHeader, utc_now_iso
+from trade_ui.server.research_cli import ResearchCliRunner, valid_model
 from trade_ui.server.runner import CancellationToken, StubRunner, UpstreamRunner
+from tradingagents_compat import tradingagents_compatibility
 
 logger = logging.getLogger(__name__)
+
+
+class ResearchUnavailableError(ValueError):
+    """An explicitly requested engine is not available on this server."""
 
 
 class RunConflictError(Exception):
@@ -165,6 +172,17 @@ class RunRegistry:
             f.write(header.model_dump_json(indent=2))
         temp_file.replace(run_file)
 
+    @property
+    def research_available(self) -> bool:
+        path = self.settings.research_cli
+        return bool(not self.settings.use_stub and path and path.is_absolute() and path.is_file()
+                    and os.access(path, os.X_OK)
+                    and valid_model(self.settings.research_model, self.settings.research_base_url))
+
+    @property
+    def legacy_available(self) -> bool:
+        return self.settings.use_stub or tradingagents_compatibility().compatible
+
     def start_run(self, config: RunConfig) -> RunHeader:
         """Start a new run, enforcing single active run constraint."""
         with self._lock:
@@ -173,16 +191,32 @@ class RunRegistry:
                     raise RunConflictError(f"A run is already active: {self.active_run.run_id}")
                 self.active_run = None
 
+            if config.engine is None:
+                engine = "research-v1" if self.research_available and not config.use_stub else "legacy"
+                config = config.model_copy(update={"engine": engine})
+            if config.engine == "legacy" and not (self.settings.use_stub or config.use_stub or self.legacy_available):
+                raise ResearchUnavailableError(
+                    "Configure TradingAgents v1 or install the optional classic engine with pip install '.[legacy]'."
+                )
+            trade_date = config.trade_date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            ticker = config.ticker
+            if config.engine == "research-v1":
+                if not self.research_available or config.use_stub:
+                    raise ResearchUnavailableError("TradingAgents v1 is not configured for this run.")
+                ticker = ticker.strip().upper()
+                if not re.fullmatch(r"[A-Z0-9][A-Z0-9._^=-]{0,31}", ticker):
+                    raise ValueError("Invalid ticker for TradingAgents v1.")
+                if date.fromisoformat(trade_date).isoformat() != trade_date:
+                    raise ValueError("Use an ISO date (YYYY-MM-DD) for TradingAgents v1.")
+
             run_id = uuid.uuid4().hex[:8]
             run_dir = self.runs_dir / run_id
             run_dir.mkdir(parents=True, exist_ok=True)
 
-            trade_date = config.trade_date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
-
             header = RunHeader(
                 run_id=run_id,
                 status="pending",
-                ticker=config.ticker,
+                ticker=ticker,
                 trade_date=trade_date,
                 created_at=utc_now_iso(),
                 config=config.model_dump(),
@@ -196,7 +230,14 @@ class RunRegistry:
                 self._save_header(updated_header)
 
             use_stub = config.use_stub or self.settings.use_stub
-            if use_stub:
+            if config.engine == "research-v1":
+                assert self.settings.research_cli is not None
+                runner = ResearchCliRunner(
+                    header, config, event_bus, cancel_token, on_header_update,
+                    self.settings.logs_dir, self.settings.research_cli, self.settings.research_model,
+                    self.settings.research_base_url,
+                )
+            elif use_stub:
                 runner = StubRunner(
                     header=header,
                     config=config,

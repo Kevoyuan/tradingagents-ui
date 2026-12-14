@@ -1,0 +1,77 @@
+"""Optional acceptance with the published CLI and an offline local model fixture."""
+
+import json
+import os
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
+from fastapi.testclient import TestClient
+
+from trade_ui.server import create_app
+
+ANSWER = "Offline fixture: the TradingAgents v1 UI bridge works."
+
+
+class FixtureModel(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        self.send_error(404)
+
+    def do_POST(self):
+        if self.path != "/v1/chat/completions":
+            self.send_error(404)
+            return
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        assert body["stream"] is True
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        base = {"id": "test-123", "object": "chat.completion.chunk", "created": 1, "model": "fixture"}
+        for delta, reason in (({"role": "assistant", "content": ANSWER}, None), ({}, "stop")):
+            item = {**base, "choices": [{"index": 0, "delta": delta, "finish_reason": reason}]}
+            self.wfile.write(f"data: {json.dumps(item)}\n\n".encode())
+        self.wfile.write(b"data: [DONE]\n\n")
+
+
+def test_actual_v1_cli_over_local_model(tmp_path, monkeypatch):
+    cli = os.getenv("TRADINGAGENTS_TEST_CLI")
+    if not cli:
+        pytest.skip("Set TRADINGAGENTS_TEST_CLI to the published 1.0.3 executable.")
+    with ThreadingHTTPServer(("127.0.0.1", 0), FixtureModel) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        monkeypatch.setenv("TRADINGAGENTS_RESEARCH_CLI", cli)
+        monkeypatch.setenv("TRADINGAGENTS_RESEARCH_MODEL", "openai-compatible/fixture")
+        monkeypatch.setenv("TRADINGAGENTS_RESEARCH_BASE_URL", f"http://127.0.0.1:{server.server_port}/v1")
+        monkeypatch.setenv("TRADINGAGENTS_MODEL_API_KEY", "local-fixture")
+        monkeypatch.delenv("TAURIC_API_KEY", raising=False)
+        monkeypatch.setenv("TRADINGAGENTS_LOGS_DIR", str(tmp_path / "logs"))
+        try:
+            app = create_app(runs_dir=tmp_path / "runs", use_stub=False)
+            with TestClient(app, client=("127.0.0.1", 50000)) as client:
+                availability = client.get("/api/engines").json()
+                assert availability["research_v1"] is True
+                response = client.post("/api/runs", json={
+                    "ticker": "AAPL", "trade_date": "2026-12-10",
+                    "question": "Reply with a fixed test message, without researching or using tools.",
+                })
+                assert response.status_code == 201
+                run_id = response.json()["run_id"]
+                stop = time.monotonic() + 15
+                while time.monotonic() < stop:
+                    header = client.get(f"/api/runs/{run_id}").json()
+                    if header["status"] in {"completed", "failed", "cancelled"}:
+                        break
+                    time.sleep(0.05)
+                assert header["status"] == "completed", header
+                assert header["config"]["engine"] == "research-v1"
+                report = client.get("/api/reports/AAPL/2026-12-10").json()
+                assert report["verdict"] is None
+                assert ANSWER in report["sections"][-1]["blocks"][0]["markdown"]
+        finally:
+            server.shutdown()
+            thread.join(timeout=3)

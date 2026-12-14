@@ -1,12 +1,29 @@
 # TradingAgents UI
 
-一个用于运行 [TradingAgents](https://github.com/TauricResearch/TradingAgents) 分析并阅读报告的本地 Web 应用。界面是由 FastAPI 后端提供的 React 单页应用，分析引擎是未做修改的上游 `tradingagents` 包。
+一个用于运行 [TradingAgents](https://github.com/TauricResearch/TradingAgents) 分析并阅读报告的本地 Web 应用。界面是由 FastAPI 后端提供的 React 单页应用，默认研究引擎是未做修改的上游 TradingAgents v1 CLI。
 
 [English](README.md)
 
-**兼容 TradingAgents v0.5.0**
+**支持 TradingAgents v1.0.3 研究模式；旧版 v0.5.0 可选。**
 
-![TradingAgents UI 分析监控台](images/trade-ui-monitor.png)
+![经典模式分析监控台](images/trade-ui-monitor.png)
+
+## 接入上游 v1 研究引擎
+
+安装 Node.js 22+ 后执行：
+
+```bash
+npm install -g @tauric/tradingagents@1.0.3
+export TRADINGAGENTS_RESEARCH_CLI="$(command -v tradingagents)"
+export TRADINGAGENTS_RESEARCH_MODEL="deepseek/deepseek-v4-flash"
+# 在启动 UI 的终端设置 DEEPSEEK_API_KEY；需要 Tauric 数据时也设置 TAURIC_API_KEY。
+trade-ui
+```
+
+在首页 **Research desk** 输入问题和股票代码，也可以点示例填入问题。运行中可看进度、取消；结果先显示答案和来源，可下载 Markdown 或打开归档。研究报告不生成旧版 Buy/Sell 判定，也不会下单或同步账号。达到限制但已生成的答案会明确标为部分结果。
+日期只是交给引擎的研究截止提示，不等于真实历史回测。
+旧报告可直接阅读；在 **Classic mode** 里可以试跑模拟数据。如需运行旧版 Python 五阶段流程，安装
+`uv pip install -e ".[legacy]"`。完整配置见[英文接入说明](README.md#tradingagents-v1-research-recommended)。
 
 ## 快速开始
 
@@ -42,7 +59,7 @@ trade-ui --lan         # 绑定 0.0.0.0，供手机/平板访问
 bash scripts/build-frontend.sh
 ```
 
-编译产物写入 `trade_ui/static/`，并直接打包进 wheel，因此 pip 安装后运行时不需要 Node。
+编译产物写入 `trade_ui/static/`，并直接打包进 wheel，因此 UI 不需要在运行时重新构建前端；新版研究引擎本身仍需要 Node.js 22+。
 
 ### macOS
 
@@ -116,7 +133,7 @@ Monitor 页面会实时显示 Agent 进度、流式消息、工具调用、Token
 
 ## TradingAgents 兼容性
 
-当前版本支持 TradingAgents `>=0.5.0,<0.6`，默认安装精确的 `v0.5.0` tag。应用内更新器也会安装提示中显示的同一个 tag。
+v1 研究模式使用独立 npm CLI。可选旧模式仍固定为 Python 上游 `v0.5.0`，不要通过旧模式的更新器尝试安装 1.x。
 
 Provider 元数据和模型选项会尽量直接复用上游 v0.5.0 registry。仅 UI 专用的兼容端点由本项目单独维护。
 
@@ -133,7 +150,7 @@ Provider 元数据和模型选项会尽量直接复用上游 v0.5.0 registry。�
 ## 开发
 
 ```bash
-uv pip install -e ".[dev]"
+uv pip install -e ".[dev,legacy]"
 bash scripts/build-frontend.sh
 pytest tests/
 pytest tradingagents_contract/

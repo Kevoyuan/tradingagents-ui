@@ -92,6 +92,11 @@ def run_export_sync(
     complete_md = report_dir / "complete_report.md"
     if complete_md.is_file():
         md_text = complete_md.read_text(encoding="utf-8")
+        for section in load_report_sections(report_dir, normalize=False):
+            if section.slug == "research-v1":
+                md_text += f"\n\n## {section.title}\n"
+                for block in section.blocks:
+                    md_text += f"\n### {block.name}\n\n{block.markdown}\n"
     else:
         # Fallback to loading and concatenating sections
         sections = load_report_sections(report_dir, normalize=False)

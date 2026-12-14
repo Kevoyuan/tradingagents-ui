@@ -6,6 +6,7 @@ interface RunLauncherModalProps {
   onClose: () => void;
   onStart: (params: {
     ticker: string;
+    engine: 'legacy';
     tradeDate: string;
     stepDelay: number;
     provider?: string;
@@ -16,6 +17,7 @@ interface RunLauncherModalProps {
     useStub?: boolean;
   }) => Promise<void>;
   isLoading: boolean;
+  allowLiveRun: boolean;
 }
 
 export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
@@ -23,6 +25,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
   onClose,
   onStart,
   isLoading,
+  allowLiveRun,
 }) => {
   const [catalog, setCatalog] = useState<ProviderCatalog | null>(null);
   const [preferences, setPreferences] = useState<UserPreferencesResponse | null>(null);
@@ -118,6 +121,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
         ticker: ticker.trim().toUpperCase(),
         tradeDate,
         stepDelay,
+        engine: 'legacy',
         provider,
         quickModel,
         deepModel,
@@ -143,9 +147,9 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
         <div className="flex justify-between items-baseline mb-6 border-b border-rule pb-3">
           <div>
             <h2 id="modal-title" className="text-sm font-bold tracking-[0.14em] uppercase text-ink">
-              Start Analysis Run
+              Classic analysis
             </h2>
-            <p className="text-xs text-mut mt-0.5">Launches research agents with configured models</p>
+            <p className="text-xs text-mut mt-0.5">Run the classic multi-agent analyst workflow</p>
           </div>
           <button
             type="button"
@@ -202,6 +206,9 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
             </div>
           </div>
 
+          {!allowLiveRun && (
+            <p className="text-xs text-mut">The classic engine is not installed. Use Stub Run to try the workflow with mock data.</p>
+          )}
           <div>
             <label
               htmlFor="provider-select"
@@ -315,7 +322,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || (!allowLiveRun && !useStub)}
               className="px-5 py-2 text-xs font-bold uppercase tracking-wider bg-ink text-paper border border-ink hover:bg-transparent hover:text-ink cursor-pointer disabled:opacity-50 transition-colors"
               data-testid="launcher-submit"
             >

@@ -5,6 +5,7 @@ interface MastheadProps {
   header: RunHeader | null;
   elapsedFormatted: string;
   onStop: () => void;
+  isCancelling: boolean;
   onNewRun: () => void;
   currentPath?: string;
   onNavigate?: (path: string) => void;
@@ -14,6 +15,7 @@ export const Masthead: React.FC<MastheadProps> = ({
   header,
   elapsedFormatted,
   onStop,
+  isCancelling,
   onNewRun,
   currentPath = '/',
   onNavigate,
@@ -64,7 +66,8 @@ export const Masthead: React.FC<MastheadProps> = ({
           Reports
         </a>
         <a
-          href="#"
+          href="/settings"
+          onClick={(e) => { if (onNavigate) { e.preventDefault(); onNavigate('/settings'); } }}
           className="text-xs font-medium tracking-[0.13em] uppercase text-faint no-underline hover:text-ink transition-colors"
         >
           Settings
@@ -90,10 +93,11 @@ export const Masthead: React.FC<MastheadProps> = ({
           <button
             type="button"
             onClick={onStop}
+            disabled={isCancelling}
             className="sbtn font-grotesk text-xs font-semibold tracking-[0.13em] uppercase bg-transparent border border-ink text-ink py-2.5 px-4.5 cursor-pointer hover:bg-ink hover:text-paper transition-colors"
             data-testid="stop-run-button"
           >
-            Stop run
+            {isCancelling ? 'Stopping…' : 'Stop run'}
           </button>
         ) : (
           <button

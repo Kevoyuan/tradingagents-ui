@@ -24,7 +24,7 @@ jobs:
       - name: Build frontend
         run: bash scripts/build-frontend.sh
       - name: Install package and test dependencies
-        run: python -m pip install ".[dev]"
+        run: python -m pip install ".[dev,legacy]"
       - name: Run unit and server tests
         run: |
           unset PYTHONPATH
@@ -41,21 +41,35 @@ jobs:
           python -m build
       - name: Wheel smoke test
         run: PYTHON=python bash scripts/wheel-smoke-test.sh
-      - name: Upstream contract tests (latest upstream tag)
+
+  research-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test thin shell without the Python engine
         run: |
-          unset PYTHONPATH
+          python -m pip install ".[dev]"
+          python -c "import importlib.util; assert importlib.util.find_spec('tradingagents') is None"
+          python -m pytest tests/server/test_research_cli.py tests/test_report_index.py -q
+      - name: Check published TradingAgents headless CLI
+        run: |
           set -euo pipefail
-          LATEST_TAG=$(git ls-remote --tags --sort="v:refname" https://github.com/TauricResearch/TradingAgents.git | awk -F'/' '{print $3}' | grep -E '^v[0-9]' | sed 's/\^{}//' | sort -V | tail -n 1)
-          if [ -z "${LATEST_TAG}" ]; then
-            echo "ERROR: Failed to fetch latest upstream git tag from https://github.com/TauricResearch/TradingAgents.git" >&2
-            exit 1
-          fi
-          echo "Latest upstream tag resolved: ${LATEST_TAG}"
-          echo "Installing upstream tag ${LATEST_TAG}..."
-          python -m pip install --upgrade --no-deps "tradingagents @ git+https://github.com/TauricResearch/TradingAgents.git@${LATEST_TAG}"
-          echo "Running contract suite against ${LATEST_TAG}..."
-          python -m pytest tradingagents_contract -v --tb=short || {
-            STATUS=$?
-            echo "::error::Upstream contract test failed against tag ${LATEST_TAG}. Check above pytest output for the specific failing symbol."
-            exit ${STATUS}
-          }
+          npm install --prefix "$RUNNER_TEMP/tradingagents-v1" --ignore-scripts --no-audit @tauric/tradingagents@1.0.3
+          cli="$RUNNER_TEMP/tradingagents-v1/node_modules/.bin/tradingagents"
+          test "$("$cli" --version)" = "1.0.3"
+          "$cli" --help | grep -- --json
+          TRADINGAGENTS_TEST_CLI="$cli" python -m pytest tests/server/test_research_cli_live_contract.py -q
+      - name: Test frontend interactions in Chromium
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_PYTHON: python
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium --only-shell
+          npx playwright test

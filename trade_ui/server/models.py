@@ -53,6 +53,8 @@ class RunConfig(BaseModel):
     deep_model: str | None = None
     provider: str | None = None
     use_stub: bool = False
+    engine: Literal["legacy", "research-v1"] | None = None
+    question: str | None = Field(default=None, max_length=4000)
     step_delay: float = 0.0
     config: dict[str, Any] = Field(default_factory=dict)
 
