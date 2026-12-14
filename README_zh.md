@@ -6,7 +6,7 @@
 
 **支持 TradingAgents v1.0.3 研究模式；旧版 v0.5.0 可选。**
 
-![TradingAgents UI 分析监控台](images/trade-ui-monitor.png)
+![经典模式分析监控台](images/trade-ui-monitor.png)
 
 ## 接入上游 v1 研究引擎
 
@@ -20,10 +20,9 @@ export TRADINGAGENTS_RESEARCH_MODEL="deepseek/deepseek-v4-flash"
 trade-ui
 ```
 
-启动研究时可输入问题，并在界面看进度、答案和来源。研究报告不生成旧版
-Buy/Sell 判定，也不会下单或同步账号。达到限制但已生成的答案会明确标为部分结果。
+在首页 **Research desk** 输入问题和股票代码，也可以点示例填入问题。运行中可看进度、取消；结果先显示答案和来源，可下载 Markdown 或打开归档。研究报告不生成旧版 Buy/Sell 判定，也不会下单或同步账号。达到限制但已生成的答案会明确标为部分结果。
 日期只是交给引擎的研究截止提示，不等于真实历史回测。
-旧报告可直接阅读；如果还要运行旧版 Python 五阶段流程，安装
+旧报告可直接阅读；在 **Classic mode** 里可以试跑模拟数据。如需运行旧版 Python 五阶段流程，安装
 `uv pip install -e ".[legacy]"`。完整配置见[英文接入说明](README.md#tradingagents-v1-research-recommended)。
 
 ## 快速开始

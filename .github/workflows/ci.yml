@@ -65,3 +65,11 @@ jobs:
           test "$("$cli" --version)" = "1.0.3"
           "$cli" --help | grep -- --json
           TRADINGAGENTS_TEST_CLI="$cli" python -m pytest tests/server/test_research_cli_live_contract.py -q
+      - name: Test frontend interactions in Chromium
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_PYTHON: python
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium --only-shell
+          npx playwright test

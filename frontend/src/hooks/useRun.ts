@@ -35,7 +35,7 @@ export function useRun(initialRunId?: string | null) {
     }
   }, []);
 
-  // Fetch latest active or recent run if no runId is provided
+  // Resume an active run if no runId is provided; otherwise open the composer
   const findOrSelectRun = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -43,11 +43,11 @@ export function useRun(initialRunId?: string | null) {
       if (!res.ok) throw new Error('Failed to list runs');
       const runs: RunHeader[] = await res.json();
       if (runs.length > 0) {
-        // Prefer currently running run, otherwise most recent
-        const activeRun = runs.find((r) => r.status === 'running' || r.status === 'pending');
-        const target = activeRun || runs[0];
-        setRunId(target.run_id);
-        setHeader(target);
+        const target = runs.find((r) => r.status === 'running' || r.status === 'pending');
+        if (target) {
+          setRunId(target.run_id);
+          setHeader(target);
+        }
       }
     } catch (err: unknown) {
       console.warn('Could not fetch existing runs:', err);
@@ -143,35 +143,36 @@ export function useRun(initialRunId?: string | null) {
     }
   };
 
-  // Cancel current run
+  // The cancel response only acknowledges a request. The terminal state
+  // comes from the stream (or a refreshed header), not from this POST.
   const cancelRun = async () => {
     if (!runId) return;
-    try {
-      const res = await fetch(`/api/runs/${encodeURIComponent(runId)}/cancel`, {
-        method: 'POST',
-      });
-      if (res.ok) {
-        setHeader((prev) => (prev ? { ...prev, status: 'cancelled' } : null));
-      } else {
-        const data = await res.json();
-        console.warn('Cancel returned status:', res.status, data);
-      }
-    } catch (err) {
-      console.error('Failed to cancel run:', err);
+    const res = await fetch(`/api/runs/${encodeURIComponent(runId)}/cancel`, { method: 'POST' });
+    if (!res.ok) {
+      const current = await fetchRunHeader(runId);
+      if (current && !['pending', 'running'].includes(current.status)) return;
+      const data = await res.json().catch(() => null);
+      throw new Error(typeof data?.detail === 'string' ? data.detail : 'Could not cancel this run.');
     }
   };
+
+  const refreshHeader = useCallback(() => (
+    runId ? fetchRunHeader(runId) : Promise.resolve(null)
+  ), [runId, fetchRunHeader]);
 
   // Update header dynamically from incoming event
   const applyHeaderUpdate = useCallback((partial: {
     status?: RunStatus;
     verdict?: Verdict;
     stats?: Record<string, any>;
+    completed_at?: string;
   }) => {
     setHeader((prev) => {
       if (!prev) return null;
       return {
         ...prev,
         status: partial.status || prev.status,
+        completed_at: prev.completed_at || partial.completed_at,
         verdict: partial.verdict || prev.verdict,
         stats: partial.stats || prev.stats,
       };
@@ -186,7 +187,7 @@ export function useRun(initialRunId?: string | null) {
     error,
     startRun,
     cancelRun,
-    refreshHeader: () => (runId ? fetchRunHeader(runId) : Promise.resolve(null)),
+    refreshHeader,
     applyHeaderUpdate,
   };
 }

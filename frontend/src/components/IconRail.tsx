@@ -26,7 +26,7 @@ export const IconRail: React.FC<IconRailProps> = ({ currentPath = '/', onNavigat
       <a
         href="/"
         aria-current={isMonitor ? 'page' : undefined}
-        title="Monitor"
+        title="Research home"
         onClick={(e) => {
           if (onNavigate) {
             e.preventDefault();

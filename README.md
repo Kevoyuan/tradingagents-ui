@@ -6,7 +6,7 @@ A local web app for running [TradingAgents](https://github.com/TauricResearch/Tr
 
 **TradingAgents v1.0.3 research, plus optional classic v0.5.0 support.**
 
-![TradingAgents UI analysis monitor](images/trade-ui-monitor.png)
+![Classic analysis monitor](images/trade-ui-monitor.png)
 
 ## Quick Start
 
@@ -59,12 +59,11 @@ Double-click `scripts\launch-local-webapp.bat`. The launcher creates the local e
 
 ## First Run
 
-1. Open **Settings** (the gear in the left rail) and choose the LLM provider and models.
-2. Enter the provider API key. Saved keys are written to `~/.tradingagents/.env`.
-3. Set the ticker (for example `NVDA` or `BTC-USD`), trade date, output language, analyst team, and research depth.
-4. Click **New Run** in the top right, confirm the ticker and date, then press **Start Run**.
+1. Set up the [v1 CLI and provider](#tradingagents-v1-research-recommended).
+2. On the **Research desk**, enter a ticker and a question, or click an example to start writing one. The cutoff date is optional.
+3. Click **Start research**. Follow progress, cancel if needed, and read the answer and source list before downloading Markdown or opening the archived report.
 
-The Monitor shows agent progress, streamed messages, tool calls, token burn, and report sections as they arrive. Completed reports remain available under **Reports**.
+**Classic mode** contains the optional Python analyst workflow and a demo with mock data. Configure its provider, models and preferences in **Settings**. Reports from either engine remain under **Reports**.
 
 ## Screenshots
 
@@ -127,7 +126,7 @@ export TRADINGAGENTS_RESEARCH_MODEL="deepseek/deepseek-v4-flash"
 trade-ui
 ```
 
-Open **Start Analysis Run** and enter a ticker, date and optional research question.
+Open the **Research desk** and enter a ticker and question. Optionally select a cutoff date.
 The UI uses the public headless JSONL stream, displays specialist progress and saves the
 answer with its evidence in **Reports**. The report is research, not a Buy/Sell signal.
 A date is submitted to the engine as a research cutoff, not enforced as a historical

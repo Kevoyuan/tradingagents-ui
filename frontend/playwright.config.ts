@@ -2,6 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 import path from 'path';
 import os from 'os';
 
+const python = process.env.PLAYWRIGHT_PYTHON || '../.venv/bin/python';
+const channel = process.env.CI ? undefined : 'chrome';
+
 const testLogsDir = process.env.TRADINGAGENTS_LOGS_DIR || path.join(os.tmpdir(), 'tradingagents-playwright-logs');
 // Keep test runs out of the user's real ~/.tradingagents/runs history. Without
 // this the suite appends stub runs to the directory the app itself reads, so
@@ -17,7 +20,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:5173',
-    channel: 'chrome',
+    channel,
     trace: 'on-first-retry',
   },
   projects: [
@@ -25,14 +28,14 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        channel: 'chrome',
+        channel,
       },
     },
   ],
   webServer: [
     {
       command:
-        `TRADINGAGENTS_STUB=1 TRADINGAGENTS_LOGS_DIR="${testLogsDir}" TRADINGAGENTS_RUNS_DIR="${testRunsDir}" ../.venv/bin/python -m uvicorn trade_ui.server.app:app --host 127.0.0.1 --port 8000`,
+        `TRADINGAGENTS_STUB=1 TRADINGAGENTS_LOGS_DIR="${testLogsDir}" TRADINGAGENTS_RUNS_DIR="${testRunsDir}" "${python}" -m uvicorn trade_ui.server.app:app --host 127.0.0.1 --port 8000`,
       url: 'http://127.0.0.1:8000/health',
       reuseExistingServer: !process.env.CI,
       timeout: 30000,

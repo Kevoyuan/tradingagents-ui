@@ -62,3 +62,14 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--mut);
 }
+
+/* Reader-first layout for the Markdown returned by the v1 research engine. */
+.research-answer :where(p, ul, ol, blockquote, pre, table) { margin-block: 0.75rem; }
+.research-answer :where(h1, h2, h3, h4) { font-weight: 600; }
+.research-answer :where(h1, h2, h3, h4):not(#research-answer-title) { margin-top: 1.25rem; }
+.research-answer :where(ul, ol) { padding-inline-start: 1.5rem; }
+.research-answer ul { list-style: disc; }
+.research-answer ol { list-style: decimal; }
+.research-answer a { text-decoration: underline; }
+.research-answer :where(pre, table) { display: block; max-width: 100%; overflow-x: auto; }
+.research-answer blockquote { border-inline-start: 2px solid var(--rule); padding-inline-start: 0.75rem; }

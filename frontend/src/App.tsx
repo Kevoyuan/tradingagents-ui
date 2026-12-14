@@ -5,6 +5,7 @@ import { VerdictBand } from './components/VerdictBand';
 import { StageRail } from './components/StageRail';
 import { TheRecord } from './components/TheRecord';
 import { RightRail } from './components/RightRail';
+import { ResearchScreen } from './components/ResearchScreen';
 import { RunLauncherModal } from './components/RunLauncherModal';
 import { ReportsIndexScreen } from './components/ReportsIndexScreen';
 import { ReportDetailScreen } from './components/ReportDetailScreen';
@@ -45,11 +46,59 @@ export const App: React.FC = () => {
     setCurrentPath(to);
   };
 
-  const { runId, header, startRun, cancelRun, applyHeaderUpdate } = useRun();
+  const { runId, header, isLoading, startRun, cancelRun, refreshHeader, applyHeaderUpdate } = useRun();
   const isRunActive = header?.status === 'running' || header?.status === 'pending';
-  const { events } = useRunEvents(runId, isRunActive);
+  const { events: streamEvents } = useRunEvents(runId, isRunActive);
+  const events = useMemo(() => streamEvents.filter((e) => e.run_id === runId), [streamEvents, runId]);
 
-  const [isLauncherOpen, setIsLauncherOpen] = useState<boolean>(false);
+  const [isLauncherOpen, setIsLauncherOpen] = useState(false);
+  const [classicMonitor, setClassicMonitor] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.has('runId') || params.has('run');
+  });
+  const [engines, setEngines] = useState<{ research_v1: boolean; legacy: boolean } | null>(null);
+  const [availabilityError, setAvailabilityError] = useState(false);
+  const [cancellingRunId, setCancellingRunId] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const cancelling = isRunActive && cancellingRunId !== null && cancellingRunId === runId;
+
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch('/api/engines', { signal: abort.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Engine check failed');
+        const status = await res.json();
+        if (!abort.signal.aborted) setEngines(status);
+      })
+      .catch(() => { if (!abort.signal.aborted) setAvailabilityError(true); });
+    return () => abort.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!isRunActive) setCancellingRunId(null);
+  }, [isRunActive, runId]);
+
+  useEffect(() => {
+    setCancelError(null);
+  }, [runId]);
+
+  useEffect(() => {
+    if (!cancelling) return;
+    const interval = setInterval(() => { void refreshHeader(); }, 1200);
+    return () => clearInterval(interval);
+  }, [cancelling, refreshHeader]);
+
+  const requestCancel = async () => {
+    if (!runId || cancelling) return;
+    setCancellingRunId(runId);
+    setCancelError(null);
+    try {
+      await cancelRun();
+    } catch (error) {
+      setCancellingRunId(null);
+      setCancelError(error instanceof Error ? error.message : 'Could not cancel this run.');
+    }
+  };
   // Elapsed time is derived from the run's own timestamps, not counted in the
   // browser. The old local counter measured how long the page had been open:
   // opening an in-progress run showed 00:00, refreshing reset it, and a
@@ -82,6 +131,7 @@ export const App: React.FC = () => {
     setAgentsState({});
     setLiveVerdict(null);
     setReportsCount(0);
+    setLiveStats(null);
     setActiveAgentSlug(null);
     setTokenHistory([]);
   }, [runId]);
@@ -173,8 +223,8 @@ export const App: React.FC = () => {
         latestVerdict = e.payload as Verdict;
       } else if (e.kind === 'run_state') {
         const stateStatus = e.payload?.status;
-        if (stateStatus) {
-          applyHeaderUpdate({ status: stateStatus });
+        if (stateStatus === 'completed' || stateStatus === 'cancelled' || stateStatus === 'failed') {
+          applyHeaderUpdate({ status: stateStatus, completed_at: e.ts });
         }
       }
     }
@@ -207,6 +257,10 @@ export const App: React.FC = () => {
   }, [events, elapsedSec, applyHeaderUpdate]);
 
   const isResearchV1 = header?.config?.engine === 'research-v1';
+  const showClassic = !!header && !isResearchV1 && (classicMonitor || isRunActive);
+  useEffect(() => {
+    if (header && !isResearchV1 && isRunActive) setClassicMonitor(true);
+  }, [header, isResearchV1, isRunActive]);
 
   // Aggregate agent info
   const roster: AgentInfo[] = useMemo(() => {
@@ -289,6 +343,7 @@ export const App: React.FC = () => {
   // The gear toggles: pressing it while Settings is already open closes it,
   // rather than being a no-op because it navigates to the path you are on.
   const navigateFromRail = (to: string) => {
+    if (to === '/' && !isRunActive) setClassicMonitor(false);
     if (to === '/settings' && isSettings) {
       navigate('/');
       return;
@@ -316,24 +371,39 @@ export const App: React.FC = () => {
               written by that run appears without navigating away and back. */}
           <ReportsIndexScreen onNavigate={navigate} refreshKey={`${runId ?? ''}:${header?.status ?? ''}`} />
         </div>
+      ) : !showClassic ? (
+        <div className="bg-paper min-h-screen min-w-0 flex flex-col">
+          <ResearchScreen
+            available={engines?.research_v1 ?? null}
+            availabilityError={availabilityError}
+            header={isResearchV1 ? header : null}
+            events={events}
+            elapsed={elapsedFormatted}
+            busy={isLoading}
+            cancelling={cancelling}
+            cancelError={cancelError}
+            activeAgent={activeAgentName}
+            onClassic={() => setIsLauncherOpen(true)}
+            onCancel={requestCancel}
+            onNavigate={navigate}
+            onStart={(params) => startRun({ ...params, engine: 'research-v1' })}
+          />
+        </div>
       ) : (
         <div className="bg-paper min-h-screen flex flex-col">
           {/* Masthead */}
           <Masthead
             header={header}
             elapsedFormatted={elapsedFormatted}
-            onStop={cancelRun}
+            onStop={requestCancel}
+            isCancelling={cancelling}
             onNewRun={() => setIsLauncherOpen(true)}
             currentPath={currentPath}
             onNavigate={navigate}
           />
 
-          {/* Persistent verdict band */}
-          {isResearchV1 ? (
-            <div className="border-b border-rule bg-paper px-10 py-3 text-sm text-ink" role="status">
-              TradingAgents v1 research · {header?.status ?? 'pending'} · {elapsedFormatted}
-            </div>
-          ) : <VerdictBand
+          {cancelError && <p role="alert" className="px-10 py-2 text-sell">{cancelError}</p>}
+          <VerdictBand
             verdict={currentVerdict}
             runStatus={header?.status}
             activeAgent={activeAgentName}
@@ -343,10 +413,9 @@ export const App: React.FC = () => {
             reportsDone={reportsCount}
             totalReports={7}
             elapsedFormatted={elapsedFormatted}
-          />}
+          />
 
-          {/* The five-stage trading rail belongs only to the classic graph. */}
-          {!isResearchV1 && <StageRail stages={stages} />}
+          <StageRail stages={stages} />
 
           {/* Main body split */}
           <div className="grid grid-cols-[minmax(0,1fr)_364px] grow">
@@ -359,23 +428,29 @@ export const App: React.FC = () => {
               stats={liveStats ?? header?.stats}
               header={header}
               reportsDone={reportsCount}
-              totalReports={isResearchV1 ? 1 : 7}
+              totalReports={7}
               elapsedFormatted={elapsedFormatted}
               tokenHistory={tokenHistory}
             />
           </div>
 
-          {/* Launcher modal */}
-          <RunLauncherModal
-            isOpen={isLauncherOpen}
-            onClose={() => setIsLauncherOpen(false)}
-            onStart={async (params) => {
-              await startRun(params);
-            }}
-            isLoading={false}
-          />
+          {!isRunActive && (
+            <button type="button" className="self-start px-10 py-3 text-sm underline"
+              onClick={() => navigateFromRail('/')}>Back to research</button>
+          )}
         </div>
       )}
+
+      <RunLauncherModal
+        isOpen={isLauncherOpen}
+        onClose={() => setIsLauncherOpen(false)}
+        onStart={async (params) => {
+          await startRun(params);
+          setClassicMonitor(true);
+        }}
+        isLoading={isLoading}
+        allowLiveRun={engines?.legacy === true}
+      />
 
       {/* Settings opens as a modal drawer over whatever is behind it, so a
           running analysis stays mounted and visible through the scrim. */}
