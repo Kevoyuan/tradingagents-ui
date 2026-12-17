@@ -9,9 +9,9 @@ cd "${FRONTEND_DIR}"
 
 if command -v npm >/dev/null 2>&1; then
   if [ -f "package-lock.json" ]; then
-    npm ci || npm install
+    npm ci --no-audit --no-fund
   else
-    npm install
+    npm install --no-audit --no-fund
   fi
   npm run build
 else

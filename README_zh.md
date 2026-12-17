@@ -10,16 +10,19 @@
 
 ## 在本机运行
 
-**准备：** Python 3.10+、[uv](https://docs.astral.sh/uv/)，以及 v1 研究引擎所需的 Node.js 22+（仅构建界面时 Node.js 18+ 即可）。
+### 不用 Key，先试界面
+
+先装 Git、[uv](https://docs.astral.sh/uv/) 和 Node.js 22+（含 npm）。macOS 或 Linux：
 
 ```bash
 git clone https://github.com/Kevoyuan/tradingagents-ui.git
 cd tradingagents-ui
-uv venv --python 3.11
-source .venv/bin/activate
-uv pip install -e .
-bash scripts/build-frontend.sh
+./run.sh
 ```
+
+打开 [localhost:8501](http://localhost:8501)，进入 **经典分析 → 模拟运行**。首次启动会准备 Python 和构建界面，以后直接复用。试用不需要 Streamlit、TradingAgents CLI 或 API Key。[macOS 双击启动与 Windows 安装](docs/installation.md)另有说明。
+
+### 开启真实研究
 
 要运行真实研究，再安装固定版本的 CLI 并选模型。下面用 DeepSeek 举例：启动前在同一个终端导出 `DEEPSEEK_API_KEY`；需要 Tauric 数据时，再导出 `TAURIC_API_KEY`。
 
@@ -27,14 +30,12 @@ bash scripts/build-frontend.sh
 npm install -g @tauric/tradingagents@1.0.3
 export TRADINGAGENTS_RESEARCH_CLI="$(command -v tradingagents)"
 export TRADINGAGENTS_RESEARCH_MODEL="deepseek/deepseek-v4-flash"
-trade-ui
+./run.sh
 ```
 
 打开 [localhost:8501](http://localhost:8501)。可以先试试标的 **AAPL**，问「哪些证据支持或反对它目前的估值？」新研究默认使用本机时区的今天。可以手动选其他日期，也可以点 **今日** 恢复当天日期，不会自动启动研究。截止日期是交给引擎的研究时间截点，不等于历史回测。
 
 顶部的 **中文 / EN** 按钮和 **设置** 都可以切换界面语言。首次打开跟随浏览器语言，之后会记住你的选择。已生成的报告保持原文。
-
-**只想看看界面？** 不用装 CLI 或配 API Key，直接运行 `trade-ui`，进入 **Classic mode** 试用模拟数据或查看已有报告。
 
 ### 自动更新 v1 研究引擎
 

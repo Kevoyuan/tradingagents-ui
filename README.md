@@ -10,16 +10,19 @@ A local research desk for [TradingAgents](https://github.com/TauricResearch/Trad
 
 ## Run it locally
 
-**You need:** Python 3.10+, [uv](https://docs.astral.sh/uv/), and Node.js 22+ for the v1 research engine (Node.js 18+ is sufficient to build the UI alone).
+### Try the UI without an API key
+
+Install Git, [uv](https://docs.astral.sh/uv/) and Node.js 22+ (includes npm). On macOS or Linux:
 
 ```bash
 git clone https://github.com/Kevoyuan/tradingagents-ui.git
 cd tradingagents-ui
-uv venv --python 3.11
-source .venv/bin/activate
-uv pip install -e .
-bash scripts/build-frontend.sh
+./run.sh
 ```
+
+Open [localhost:8501](http://localhost:8501) and choose **Classic mode → Stub Run (Mock Data)**. First launch prepares the Python environment and builds the UI; later launches reuse them. No Streamlit, TradingAgents CLI, or API key is needed for the demo. For the [macOS double-click launcher or Windows](docs/installation.md), see the platform instructions.
+
+### Enable real research
 
 For real research, install the pinned CLI and choose a model. This example uses DeepSeek. Export `DEEPSEEK_API_KEY` in the same terminal before launching; optionally export `TAURIC_API_KEY` to enable Tauric data.
 
@@ -27,14 +30,12 @@ For real research, install the pinned CLI and choose a model. This example uses 
 npm install -g @tauric/tradingagents@1.0.3
 export TRADINGAGENTS_RESEARCH_CLI="$(command -v tradingagents)"
 export TRADINGAGENTS_RESEARCH_MODEL="deepseek/deepseek-v4-flash"
-trade-ui
+./run.sh
 ```
 
 Open [localhost:8501](http://localhost:8501). Try ticker **AAPL** and the question “What are the strongest arguments for and against the current valuation?” New research defaults to your browser’s local date. You can pick a different cutoff or use **Today** to fill it again without starting a run. It tells the engine what date to use for its research; it does not turn the run into a historical backtest.
 
 Use **中文 / EN** in the top bar, or switch the interface language in **Settings**. The first visit follows the browser language; your later choice is remembered. Report content stays in its original language.
-
-**Just looking?** Skip the CLI and API keys. Run `trade-ui` and open **Classic mode** to try its mock-data demo or read existing reports.
 
 ### Keep the v1 research engine updated
 

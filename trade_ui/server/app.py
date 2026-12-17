@@ -7,7 +7,7 @@ import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from trade_ui.server.api import router
@@ -70,7 +70,8 @@ def create_app(
 
     # Also expose /health at root for launchers
     @app.get("/health")
-    def root_health() -> dict[str, str]:
+    def root_health(response: Response) -> dict[str, str]:
+        response.headers["X-TradingAgents-UI"] = "1"
         return {"status": "ok"}
 
     return app

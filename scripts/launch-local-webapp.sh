@@ -8,46 +8,41 @@ unset PYTHONPATH
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PORT="${TRADINGAGENTS_UI_PORT:-8501}"
 HOST="${TRADINGAGENTS_UI_HOST:-localhost}"
-PYTHON_VERSION="${TRADINGAGENTS_UI_PYTHON_VERSION:-3.13}"
 URL="http://${HOST}:${PORT}"
 LOG_DIR="${HOME}/Library/Logs/tradingagents-ui"
-PID_FILE="${LOG_DIR}/streamlit.pid"
-LOG_FILE="${LOG_DIR}/streamlit.log"
-
+PID_FILE="${LOG_DIR}/server.pid"
+LOG_FILE="${LOG_DIR}/server.log"
 mkdir -p "${LOG_DIR}"
+source "${PROJECT_DIR}/scripts/local-server.sh"
 source "${PROJECT_DIR}/scripts/python-env.sh"
+ui_tool_path
 
-port_is_listening() {
-  lsof -nP -iTCP:"${PORT}" -sTCP:LISTEN >/dev/null 2>&1
-}
+if ! ui_server_health "$PORT"; then
+  if ui_port_is_busy "$PORT"; then
+    log_python_env "Port ${PORT} is occupied by a different service."
+    exit 1
+  fi
 
-server_is_healthy() {
-  curl -fsS "http://localhost:${PORT}/_stcore/health" >/dev/null 2>&1
-}
-
-if ! port_is_listening; then
   cd "${PROJECT_DIR}"
   : >"${LOG_FILE}"
   PYTHON_BIN="$(resolve_tradingagents_ui_python)"
-  nohup "${PYTHON_BIN}" -m trade_ui.cli --port "${PORT}" \
-    >>"${LOG_FILE}" 2>&1 &
-  echo "$!" >"${PID_FILE}"
-fi
+  ensure_frontend
+  nohup "${PYTHON_BIN}" -m trade_ui.cli --port "${PORT}" </dev/null >>"${LOG_FILE}" 2>&1 &
+  server_pid=$!
+  printf '%s\n' "$server_pid" >"${PID_FILE}"
 
-HEALTHY=false
-for _ in $(seq 1 60); do
-  if server_is_healthy; then
-    HEALTHY=true
-    break
+  # Some systems take longer to import FastAPI, but fail immediately when
+  # the child dies. Never sleep after the server has already answered.
+  ready=false
+  for ((attempt=0; attempt<150; attempt++)); do
+    if ui_server_health "$PORT"; then ready=true; break; fi
+    if ! kill -0 "$server_pid" 2>/dev/null; then break; fi
+    sleep 0.1
+  done
+  if [[ "$ready" != true ]]; then
+    log_python_env "TradingAgents UI did not become ready on port ${PORT}."
+    exit 1
   fi
-  sleep 0.5
-done
-
-if [[ "${HEALTHY}" != true ]]; then
-  osascript \
-    -e 'display alert "TradingAgents UI could not start" message "Check ~/Library/Logs/tradingagents-ui/streamlit.log for details." as critical' \
-    >/dev/null 2>&1 || true
-  exit 1
 fi
 
 if [ -d "/Applications/Google Chrome.app" ]; then
