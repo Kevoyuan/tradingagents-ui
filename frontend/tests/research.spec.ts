@@ -170,3 +170,22 @@ test('rerun omits context while a follow-up submits the chosen run ID and preser
   await expect(page).toHaveURL(/\/research\/22222222/);
   expect(posted[1]).toMatchObject({ ticker: 'AAPL', trade_date: '2026-12-10', question: 'Why?', parent_run_id: '11111111' });
 });
+
+test('releases the composer when a different tab’s run ends while viewing an archive', async ({ page }) => {
+  const prior = { ...active, run_id: '11111111', config: { engine: 'research-v1', question: 'Archived question' }, status: 'completed' };
+  const other = { ...active, run_id: '22222222', ticker: 'MSFT' };
+  let ended = false;
+  await page.route(/\/api\/runs$/, route => route.fulfill({ json: [prior, { ...other, status: ended ? 'completed' : 'running' }] }));
+  await page.route('**/api/runs/11111111', route => route.fulfill({ json: prior }));
+  await page.route('**/api/runs/11111111/events?*', route => route.fulfill({ contentType: 'text/event-stream', body: '' }));
+  await page.route('**/api/runs/11111111/report', route => route.fulfill({ json: { run_id: prior.run_id, complete: true, markdown: 'Archived evidence.' } }));
+  await page.goto('/research/11111111');
+  await expect(page.getByRole('button', { name: /return to active run/i })).toBeVisible();
+  await page.getByLabel('Ticker symbol', { exact: true }).fill('AAPL');
+  await page.getByRole('textbox', { name: 'Research question' }).fill('Another question');
+  await expect(page.getByRole('button', { name: 'Research already running' })).toBeDisabled();
+  ended = true;
+  await expect(page.getByRole('button', { name: 'Start research' })).toBeEnabled();
+  await expect(page.getByText('Archived evidence.')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Research question' })).toHaveValue('Another question');
+});

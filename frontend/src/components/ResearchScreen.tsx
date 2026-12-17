@@ -100,18 +100,36 @@ export function ResearchScreen({
 
   useEffect(() => { try { sessionStorage.setItem(draftKey, JSON.stringify(draft)); } catch { /* optional */ } }, [draft]);
   const refreshKey = `${header?.run_id ?? ''}:${header?.status ?? ''}`;
+  const hasOtherActiveRun = history.some(item => item.run_id !== header?.run_id && isActive(item));
   useEffect(() => {
     const abort = new AbortController();
-    fetch('/api/runs', { signal: abort.signal }).then(async res => {
-      if (!res.ok) throw new Error('History unavailable');
-      const rows = await res.json() as RunHeader[];
-      if (!abort.signal.aborted) {
-        setHistory(rows.filter(row => row.config?.engine === 'research-v1'));
-        setHistoryError(false);
-      }
-    }).catch(() => { if (!abort.signal.aborted) setHistoryError(true); });
-    return () => abort.abort();
-  }, [refreshKey]);
+    let fetching = false;
+    const refresh = async () => {
+      if (fetching || abort.signal.aborted) return;
+      fetching = true;
+      try {
+        const res = await fetch('/api/runs', { signal: abort.signal });
+        if (!res.ok) throw new Error('History unavailable');
+        const rows = await res.json() as RunHeader[];
+        if (!abort.signal.aborted) {
+          setHistory(rows.filter(row => row.config?.engine === 'research-v1'));
+          setHistoryError(false);
+        }
+      } catch {
+        if (!abort.signal.aborted) setHistoryError(true);
+      } finally { fetching = false; }
+    };
+    void refresh();
+    // An archived direct link may not be subscribed to the run started in a
+    // different tab. Refresh only while such a run could be blocking this draft.
+    const timer = hasOtherActiveRun ? window.setInterval(refresh, 1500) : undefined;
+    window.addEventListener('focus', refresh);
+    return () => {
+      abort.abort();
+      window.removeEventListener('focus', refresh);
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [refreshKey, hasOtherActiveRun]);
 
   const selectedIsCurrent = !selectedId || header?.run_id === selectedId;
   useEffect(() => {
@@ -195,7 +213,7 @@ export function ResearchScreen({
     <header className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-[var(--desk-paper)] px-3 py-3 sm:px-7">
       <span className="text-sm font-bold tracking-widest text-[var(--desk-accent)]">TRADINGAGENTS</span>
       <div className="flex gap-2">
-        {fullReport && runId && <a className={outline} href={runPath(runId)} onClick={link(runPath(runId))}>← Back to research</a>}
+        {fullReport && <a className={outline} href={runId ? runPath(runId) : '/'} onClick={link(runId ? runPath(runId) : '/')}>← Back to research</a>}
         {!fullReport && <button type="button" className={outline + ' lg:hidden'} aria-expanded={historyOpen}
           aria-controls="research-history" onClick={() => setHistoryOpen(v => !v)}>{historyOpen ? 'Hide history' : 'History'}</button>}
         <button type="button" className={outline} onClick={onClassic} disabled={slotBusy || busy}>Classic mode</button>
