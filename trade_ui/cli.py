@@ -5,11 +5,14 @@ from __future__ import annotations
 import os
 import socket
 import sys
+from ipaddress import ip_address
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
+
+    from trade_ui.server.desktop_setup import DesktopSetup
 
 
 def _find_project_root() -> Path:
@@ -33,7 +36,9 @@ def _get_lan_ip() -> str | None:
         return None
 
 
-def create_ui_app(static_dir: Path | None = None) -> FastAPI:
+def create_ui_app(
+    static_dir: Path | None = None, *, auto_update_engine: bool = False, desktop_setup: DesktopSetup | None = None,
+) -> FastAPI:
     """Create FastAPI application with static assets mounted for the SPA."""
     from starlette.exceptions import HTTPException
     from starlette.staticfiles import StaticFiles
@@ -94,7 +99,7 @@ def create_ui_app(static_dir: Path | None = None) -> FastAPI:
                 response.headers["Cache-Control"] = "no-cache"
             return response
 
-    app = create_app()
+    app = create_app(auto_update_engine=auto_update_engine, desktop_setup=desktop_setup)
 
     # Legacy Streamlit health probe compatibility
     @app.get("/_stcore/health")
@@ -150,7 +155,15 @@ def _run_default(args: list[str]) -> None:
             print(f"Phone/LAN URL: http://<your-computer-ip>:{port}")
     print()
 
-    app = create_ui_app(static_dir)
+    requested = "--auto-update-engine" in args or os.environ.get("TRADINGAGENTS_RESEARCH_AUTO_UPDATE") == "1"
+    try:
+        loopback = host.lower() == "localhost" or ip_address(host).is_loopback
+    except ValueError:
+        loopback = False
+    auto_update = requested and "--no-update" not in args and loopback and os.name == "posix"
+    if requested and not auto_update and "--no-update" not in args:
+        print("TradingAgents engine auto-update is available only on local macOS/Linux launches.", file=sys.stderr)
+    app = create_ui_app(static_dir, auto_update_engine=auto_update)
     uvicorn.run(app, host=host, port=port, log_level="info")
 
 
@@ -165,15 +178,15 @@ def main() -> None:
         print("  --port PORT    Specify server port (default: 8501)")
         print("  --host HOST    Bind server address (default: 127.0.0.1, use 0.0.0.0 for phone/LAN access)")
         print("  --lan          Shortcut for --host 0.0.0.0")
-        print("  --no-update    Deprecated no-op kept for old launcher compatibility")
+        print("  --auto-update-engine  Check for compatible official TradingAgents v1 updates (local only)")
+        print("  --no-update           Do not check for engine updates during this launch")
         print()
         print("Default mode:")
         print("  Starts uvicorn serving the FastAPI backend and built React SPA.")
         print()
         sys.exit(0)
 
-    raw_args = [arg for arg in sys.argv[1:] if arg != "--no-update"]
-    _run_default(raw_args)
+    _run_default(sys.argv[1:])
 
 
 if __name__ == "__main__":

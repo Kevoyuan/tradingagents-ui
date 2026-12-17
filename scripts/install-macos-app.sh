@@ -1,15 +1,12 @@
 #!/bin/bash
-# Create a double-clickable macOS app that launches the local Streamlit web app.
+# Create a double-clickable macOS app that launches the local React/FastAPI app.
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LAUNCH_SCRIPT="${PROJECT_DIR}/scripts/launch-local-webapp.sh"
 TEMPLATE_DIR="${PROJECT_DIR}/scripts/macos-app"
 APP_PATH="${PROJECT_DIR}/TradingAgents UI.app"
 TEMP_APP="${PROJECT_DIR}/.TradingAgents UI.new.app"
 GO_BIN="$(command -v go || true)"
-
-chmod +x "${LAUNCH_SCRIPT}"
 
 if [[ -z "${GO_BIN}" ]]; then
   echo "Go is required to build the native macOS launcher." >&2

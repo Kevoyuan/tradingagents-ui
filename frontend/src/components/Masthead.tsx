@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React from 'react';
 import { RunHeader } from '../types';
 
@@ -7,8 +8,6 @@ interface MastheadProps {
   onStop: () => void;
   isCancelling: boolean;
   onNewRun: () => void;
-  currentPath?: string;
-  onNavigate?: (path: string) => void;
 }
 
 export const Masthead: React.FC<MastheadProps> = ({
@@ -17,62 +16,16 @@ export const Masthead: React.FC<MastheadProps> = ({
   onStop,
   isCancelling,
   onNewRun,
-  currentPath = '/',
-  onNavigate,
 }) => {
+  const { t } = useLocale();
   const isRunning = header?.status === 'running' || header?.status === 'pending';
   const ticker = header?.ticker || '—';
   const tradeDate = header?.trade_date || '—';
-  const runId = header?.run_id ? `RUN ${header.run_id.slice(0, 8).toUpperCase()}` : 'NO ACTIVE RUN';
-  const isReports = currentPath.startsWith('/reports');
+  const runId = header?.run_id ? t('RUN {id}', { id: header.run_id.slice(0, 8).toUpperCase() }) : t('NO ACTIVE RUN');
 
   return (
-    <header className="h-[62px] flex items-center gap-6 px-10 border-b border-ink bg-paper select-none sticky top-0 z-30">
-      {/* Wordmark */}
-      <span className="text-[13px] font-bold tracking-[0.15em] uppercase text-ink">
-        TradingAgents
-      </span>
-
-      {/* Nav */}
-      <nav className="flex gap-5" aria-label="Main Navigation">
-        <a
-          href="/"
-          aria-current={!isReports ? 'page' : undefined}
-          onClick={(e) => {
-            if (onNavigate) {
-              e.preventDefault();
-              onNavigate('/');
-            }
-          }}
-          className={`text-xs tracking-[0.13em] uppercase no-underline transition-colors ${
-            !isReports ? 'font-bold text-ink' : 'font-medium text-faint hover:text-ink'
-          }`}
-        >
-          Monitor
-        </a>
-        <a
-          href="/reports"
-          aria-current={isReports ? 'page' : undefined}
-          onClick={(e) => {
-            if (onNavigate) {
-              e.preventDefault();
-              onNavigate('/reports');
-            }
-          }}
-          className={`text-xs tracking-[0.13em] uppercase no-underline transition-colors ${
-            isReports ? 'font-bold text-ink' : 'font-medium text-faint hover:text-ink'
-          }`}
-        >
-          Reports
-        </a>
-        <a
-          href="/settings"
-          onClick={(e) => { if (onNavigate) { e.preventDefault(); onNavigate('/settings'); } }}
-          className="text-xs font-medium tracking-[0.13em] uppercase text-faint no-underline hover:text-ink transition-colors"
-        >
-          Settings
-        </a>
-      </nav>
+    <header data-testid="classic-masthead" className="h-[62px] flex items-center gap-6 px-10 border-b border-ink bg-paper select-none sticky top-0 z-30">
+      <span className="text-sm font-semibold text-ink">{t("Classic analysis")}</span>
 
       {/* Right controls */}
       <div className="ml-auto flex items-center gap-6">
@@ -97,7 +50,7 @@ export const Masthead: React.FC<MastheadProps> = ({
             className="sbtn font-grotesk text-xs font-semibold tracking-[0.13em] uppercase bg-transparent border border-ink text-ink py-2.5 px-4.5 cursor-pointer hover:bg-ink hover:text-paper transition-colors"
             data-testid="stop-run-button"
           >
-            {isCancelling ? 'Stopping…' : 'Stop run'}
+            {isCancelling ? t("Stopping…") : t("Stop run")}
           </button>
         ) : (
           <button
@@ -106,7 +59,7 @@ export const Masthead: React.FC<MastheadProps> = ({
             className="sbtn font-grotesk text-xs font-semibold tracking-[0.13em] uppercase bg-transparent border border-ink text-ink py-2.5 px-4.5 cursor-pointer hover:bg-ink hover:text-paper transition-colors"
             data-testid="new-run-button"
           >
-            New run
+            {t("New run")}
           </button>
         )}
       </div>

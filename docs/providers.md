@@ -1,4 +1,6 @@
-# Providers
+# Classic providers
+
+This page configures Classic credentials only. For Research v1 model and data setup, see [Installation](installation.md#enable-real-research).
 
 TradingAgents v0.5.0 native providers are shown directly in the UI. Their model lists and API key names are imported from the upstream package where available.
 
@@ -10,7 +12,7 @@ Legacy `custom_openai` preferences migrate automatically to `openai_compatible`.
 
 ## Credentials
 
-Provider API keys are entered in the Settings drawer (the gear in the left rail). They are stored in `~/.tradingagents/.env` with mode 600 and passed to the selected provider only for the duration of a run. The API never returns a stored key; the settings UI shows a masked hint instead.
+Provider API keys are entered in the Settings drawer in Classic. They are stored in `~/.tradingagents/.env` with mode 600 and passed to the selected provider only for the duration of a run. The API never returns a stored key; the settings UI shows a masked hint instead.
 
 Amazon Bedrock supports `AWS_BEARER_TOKEN_BEDROCK` or the normal AWS credential chain, plus `AWS_DEFAULT_REGION` and optional `AWS_PROFILE`. Install the Bedrock extra first.
 

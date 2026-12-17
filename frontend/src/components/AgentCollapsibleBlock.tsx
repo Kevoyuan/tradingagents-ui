@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -17,6 +18,7 @@ export const AgentCollapsibleBlock: React.FC<AgentCollapsibleBlockProps> = ({
   isOpen,
   onToggle,
 }) => {
+  const { t } = useLocale();
   const blockId = `block-${sectionSlug}-${block.slug}`;
 
   return (
@@ -51,7 +53,7 @@ export const AgentCollapsibleBlock: React.FC<AgentCollapsibleBlockProps> = ({
             data-testid={`agent-block-toggle-${sectionSlug}-${block.slug}`}
             aria-expanded={isOpen}
           >
-            {isOpen ? 'Collapse −' : 'Expand +'}
+            {isOpen ? t("Collapse −") : t("Expand +")}
           </button>
         </div>
       </div>

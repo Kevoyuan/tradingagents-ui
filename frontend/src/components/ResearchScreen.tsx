@@ -1,3 +1,5 @@
+import { localToday } from '../lib/dates';
+import { useLocale } from '../lib/locale';
 import React, { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -9,18 +11,19 @@ const EXAMPLES = [
   ['Catalysts & risks', 'What upcoming catalysts and downside risks are supported by the available evidence?'],
   ['Check a thesis', 'What evidence supports or challenges the company’s growth thesis?'],
 ];
-const outline = 'rounded-md border border-rule bg-[var(--desk-paper)] px-3 py-2 text-sm text-ink hover:border-[var(--desk-accent)] disabled:opacity-50';
-const primary = 'rounded-md border border-[var(--desk-accent)] bg-[var(--desk-accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50';
-const input = 'mt-1 block w-full min-w-0 rounded-md border border-rule bg-white px-3 py-2 text-sm text-ink focus:border-[var(--desk-accent)]';
-const card = 'min-w-0 rounded-xl border border-rule bg-[var(--desk-paper)] p-4 sm:p-5';
+const outline = 'desk-button';
+const primary = 'desk-button desk-button-primary';
+const field = 'desk-field';
+const input = 'mt-1 ' + field;
 const draftKey = 'tradingagents:research-draft:v1';
-type Draft = { ticker: string; question: string; tradeDate: string; parent?: { id: string; question: string } };
-const emptyDraft: Draft = { ticker: '', question: '', tradeDate: '' };
+type Draft = { ticker: string; question: string; tradeDate: string | null; parent?: { id: string; question: string } };
+// A null cutoff follows the current local day; an explicit string (even empty) is kept.
+const emptyDraft: Draft = { ticker: '', question: '', tradeDate: null };
 
 function getDraft(): Draft {
   try {
     const saved = JSON.parse(sessionStorage.getItem(draftKey) || 'null');
-    if (saved && typeof saved.ticker === 'string' && typeof saved.question === 'string' && typeof saved.tradeDate === 'string') {
+    if (saved && typeof saved.ticker === 'string' && typeof saved.question === 'string' && (saved.tradeDate === null || typeof saved.tradeDate === 'string')) {
       return {
         ticker: saved.ticker, question: saved.question, tradeDate: saved.tradeDate,
         parent: saved.parent && typeof saved.parent.id === 'string' && typeof saved.parent.question === 'string'
@@ -33,9 +36,9 @@ function getDraft(): Draft {
 const isActive = (run?: RunHeader | null) => run?.status === 'running' || run?.status === 'pending';
 const runPath = (id: string) => '/research/' + encodeURIComponent(id);
 const questionOf = (run: RunHeader) => typeof run.config?.question === 'string' ? run.config.question : '';
-const when = (run: RunHeader) => {
+const when = (run: RunHeader, locale: string) => {
   const date = new Date(run.created_at);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 };
 const splitSources = (markdown: string) => {
   // GFM headings at the top level, ignoring fenced code. Preserve source numbering and order.
@@ -62,6 +65,7 @@ const splitSources = (markdown: string) => {
 interface ResearchScreenProps {
   available: boolean | null;
   availabilityError: boolean;
+  onboarding?: React.ReactNode;
   header: RunHeader | null;
   selectedId?: string;
   fullReport?: boolean;
@@ -82,9 +86,10 @@ const Markdown = ({ children }: { children: string }) =>
   <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>{children}</ReactMarkdown>;
 
 export function ResearchScreen({
-  available, availabilityError, header, selectedId, fullReport, events, elapsed, busy, cancelling,
+  available, availabilityError, onboarding, header, selectedId, fullReport, events, elapsed, busy, cancelling,
   cancelError, activeAgent, onClassic, onCancel, onNavigate, onAdoptActive, onStart,
 }: ResearchScreenProps) {
+  const { t, locale } = useLocale();
   const [draft, setDraft] = useState(getDraft);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<RunHeader[]>([]);
@@ -186,7 +191,7 @@ export function ResearchScreen({
     setError(null);
     try {
       await onStart({ ticker: draft.ticker.trim().toUpperCase(), question: draft.question.trim(),
-        tradeDate: draft.tradeDate || undefined, parentRunId: draft.parent?.id });
+        tradeDate: (draft.tradeDate ?? localToday()) || undefined, parentRunId: draft.parent?.id });
       setDraft(old => ({ ...old, question: '', parent: undefined }));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start research.');
@@ -205,153 +210,175 @@ export function ResearchScreen({
     setHistoryOpen(false);
     onNavigate(to);
   };
+  const newResearch = () => {
+    if (run) setDraft({ ...emptyDraft, ticker: run.ticker });
+    setError(null);
+    setHistoryOpen(false);
+    questionRef.current?.focus();
+  };
   const status = cancelling && selectedIsCurrent ? 'Cancellation requested…' : run?.status === 'pending' ? 'Starting research…' :
     run?.status === 'running' ? 'Research in progress' : run?.status === 'cancelled' ? 'Research cancelled' :
     run?.status === 'failed' ? (partial ? 'Partial research' : 'Research failed') : 'Research complete';
   const runError = [...currentEvents].reverse().find(e => e.kind === 'error')?.payload.message ?? run?.error?.message;
-  const toolbar = (
-    <header className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-[var(--desk-paper)] px-3 py-3 sm:px-7">
-      <span className="text-sm font-bold tracking-widest text-[var(--desk-accent)]">TRADINGAGENTS</span>
-      <div className="flex gap-2">
-        {fullReport && <a className={outline} href={runId ? runPath(runId) : '/'} onClick={link(runId ? runPath(runId) : '/')}>← Back to research</a>}
-        {!fullReport && <button type="button" className={outline + ' lg:hidden'} aria-expanded={historyOpen}
-          aria-controls="research-history" onClick={() => setHistoryOpen(v => !v)}>{historyOpen ? 'Hide history' : 'History'}</button>}
-        <button type="button" className={outline} onClick={onClassic} disabled={slotBusy || busy}>Classic mode</button>
-      </div>
-    </header>
-  );
+  const classic = <button type="button" className="desk-button desk-button-quiet"
+    onClick={onClassic} disabled={slotBusy || busy}>{t("Classic mode")}</button>;
   const sourcePanel = sections && (
     <section id="research-sources" ref={evidenceRef} tabIndex={-1}
-      className={card + ' research-answer mt-4 scroll-mt-3 break-words'}>
-      <h2 className="mt-0 font-semibold">Sources</h2>
-      {sections.sources ? <Markdown>{sections.sources}</Markdown> : <p className="text-sm text-mut">No source list was returned for this answer.</p>}
+      className="desk-evidence research-answer break-words" aria-labelledby="research-source-title">
+      <h2 id="research-source-title" className="desk-section-label">{t("Sources")}</h2>
+      {sections.sources ? <Markdown>{sections.sources}</Markdown> : <p className="text-sm text-mut">{t("No source list was returned for this answer.")}</p>}
     </section>
   );
   const answer = (
-    <section aria-label="Research run" className={card + ' mt-4'}>
+    <section aria-label={t("Research run")} className="desk-run">
       {run && <>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 break-words" role="status">
-            <div className="font-semibold">{status}</div>
-            <div className="text-sm text-mut">{run.ticker} · Cutoff {run.trade_date}
-              {selectedIsCurrent && active && ` · ${elapsed}${activeAgent ? ' · ' + activeAgent : ''}`}</div>
+            <div className="desk-run-meta">
+              <code>{run.ticker}</code><span>{t("· Cutoff")} {run.trade_date}</span>
+            </div>
+            <div className="desk-run-status" data-status={run.status}>{t(status)}
+              {selectedIsCurrent && active && ` · ${elapsed}${activeAgent ? ' · ' + activeAgent : ''}`}
+            </div>
           </div>
-          {active && selectedIsCurrent && <button type="button" onClick={onCancel} disabled={cancelling} className={outline}>Cancel research</button>}
+          {active && selectedIsCurrent && <button type="button" onClick={onCancel} disabled={cancelling} className={outline}>{t("Cancel research")}</button>}
         </div>
-        {questionOf(run) && <p className="mt-3 break-words font-semibold">{questionOf(run)}</p>}
-        {selectedIsCurrent && cancelError && <p role="alert" className="mt-3 text-sell">{cancelError}</p>}
-        {typeof runError === 'string' && <p role="alert" className="mt-3 break-words text-sell">{runError}</p>}
-        {sections && <article className="research-answer mt-4 min-w-0 break-words border-t border-rule pt-3" aria-labelledby="research-answer-title">
-          <h2 id="research-answer-title" className="text-xl">{partial ? 'Partial answer' : 'Research answer'}</h2>
+        {questionOf(run) && (fullReport
+          ? <h2 className="desk-question-title">{questionOf(run)}</h2>
+          : <h1 className="desk-question-title">{questionOf(run)}</h1>)}
+        {selectedIsCurrent && cancelError && <p role="alert" className="mt-3 text-sell">{t(cancelError)}</p>}
+        {typeof runError === 'string' && <p role="alert" className="mt-3 break-words text-sell">{t(runError)}</p>}
+        {sections && <article className="desk-reading research-answer" aria-labelledby="research-answer-title">
+          <h2 id="research-answer-title" className="desk-section-label">{partial ? t("Partial answer") : t("Research answer")}</h2>
           <Markdown>{sections.body}</Markdown>
         </article>}
-        {sections && <div className="mt-4 flex flex-wrap gap-2">
-          <a className={outline} href="#research-sources" onClick={e => {
+        {sections && <div className="desk-actions">
+          <a className="desk-text-link" href="#research-sources" onClick={e => {
             e.preventDefault();
             evidenceRef.current?.focus();
             evidenceRef.current?.scrollIntoView({ block: 'nearest' });
-          }}>Check evidence</a>
-          {downloadUrl && <a className={outline} href={downloadUrl} download={`${run.ticker}-${run.trade_date}-research.md`}>Download Markdown</a>}
-          {!fullReport && <a className={outline} href={runPath(run.run_id) + '/report'} onClick={link(runPath(run.run_id) + '/report')}>View archived report</a>}
+          }}>{t("Check evidence")}</a>
+          {downloadUrl && <a className="desk-text-link" href={downloadUrl} download={`${run.ticker}-${run.trade_date}-research.md`}>{t("Download Markdown")}</a>}
+          {!fullReport && <a className="desk-text-link" href={runPath(run.run_id) + '/report'} onClick={link(runPath(run.run_id) + '/report')}>{t("View archived report")}</a>}
         </div>}
-        {!fullReport && !active && <div className="mt-4 flex flex-wrap gap-2">
-          {hasCompleteAnswer && <button type="button" className={outline} onClick={() => prefill(true)}>Follow up</button>}
-          <button type="button" className={outline} onClick={() => prefill(false)}>Rerun</button>
-          <button type="button" className={outline} onClick={() => {
-            setDraft({ ...emptyDraft, ticker: run.ticker });
-            questionRef.current?.focus();
-          }}>New research</button>
+        {!fullReport && !active && <div className="desk-actions">
+          {hasCompleteAnswer && <button type="button" className="desk-button desk-button-soft" onClick={() => prefill(true)}>{t("Follow up")}</button>}
+          <button type="button" className={outline} onClick={() => prefill(false)}>{t("Rerun")}</button>
+          <button type="button" className={outline + ' lg:hidden'} onClick={newResearch}>{t("New research")}</button>
         </div>}
         {!markdown && !active && archiveError?.id === run.run_id &&
-          <p className="mt-3 text-sm text-mut">{archiveError.message}</p>}
+          <p className="mt-3 text-sm text-mut">{t(archiveError.message)}</p>}
         {!fullReport && currentEvents.length > 0 && <details className="mt-4 border-t border-rule pt-3 text-sm">
-          <summary className="cursor-pointer">Run activity</summary>
+          <summary className="cursor-pointer">{t("Run activity")}</summary>
           <ol className="mt-2 space-y-1">
             {currentEvents.filter(event => event.kind === 'agent_status').slice(-20).map(event =>
-              <li key={event.seq}>{String(event.payload.agent || event.agent || 'Agent')} · {String(event.payload.status || '')}</li>)}
+              <li key={event.seq}>{String(event.payload.agent || event.agent || 'Agent')} · {t(String(event.payload.status || ''))}</li>)}
           </ol>
         </details>}
       </>}
-      {!run && <p className="text-sm text-mut">{detailError || 'Loading research…'}</p>}
+      {!run && <p className="text-sm text-mut">{t(detailError || 'Loading research…')}</p>}
     </section>
   );
 
   return (
-    <div className="min-w-0 grow bg-[var(--desk-bg)] [--desk-accent:#226044] [--desk-bg:#f4f3ef] [--desk-paper:#fbfaf7]">
-      {toolbar}
+    <div className="desk-page">
       {fullReport ? (
-        <main data-testid="research-full-report" className="mx-auto w-full max-w-[1080px] px-3 py-5 sm:px-8">
-          <h1 className="text-3xl font-semibold tracking-tight">Research report</h1>
-          {answer}
-          {sourcePanel}
+        <main data-testid="research-full-report" className="desk-report">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h1 className="desk-section-label">{t("Research report")}</h1>
+            <a className={outline} href={runId ? runPath(runId) : '/'}
+              onClick={link(runId ? runPath(runId) : '/')}>{t("← Back to research")}</a>
+          </div>
+          <div className="desk-grid" data-evidence={Boolean(sourcePanel)}>
+            <div className="desk-center">{answer}</div>
+            {sourcePanel && <div className="desk-side">{sourcePanel}</div>}
+          </div>
         </main>
       ) : (
-        <div className="mx-auto grid min-w-0 max-w-[1500px] lg:grid-cols-[220px_minmax(0,1fr)]">
-          <aside id="research-history" aria-label="Research history"
-            className={(historyOpen ? 'block' : 'hidden') + ' min-w-0 border-b border-rule p-3 lg:block lg:border-b-0 lg:border-r lg:p-4'}>
-            <h2 className="font-semibold">Research history</h2>
-            <input aria-label="Search by ticker or question" className={input} value={search}
-              onChange={e => setSearch(e.target.value)} placeholder="Search ticker or question" />
-            {historyError && <p className="mt-2 text-sm text-mut">Research history unavailable.</p>}
-            <ul className="mt-3 grid gap-2">
+        <div className="desk-workspace">
+          <div className="desk-toolbar lg:hidden">
+            <button type="button" className={outline} aria-expanded={historyOpen}
+              aria-controls="research-history" onClick={() => setHistoryOpen(v => !v)}>{historyOpen ? t("Hide history") : t("History")}</button>
+            {classic}
+          </div>
+          <aside id="research-history" aria-label={t("Research history")}
+            className={(historyOpen ? 'block' : 'hidden') + ' desk-history lg:block'}>
+            <button type="button" className="desk-button desk-history-new" onClick={newResearch}>
+              <span aria-hidden="true">+</span> {t("New research")}
+            </button>
+            <h2 className="desk-section-label">{t("Research history")}</h2>
+            <input aria-label={t("Search by ticker or question")} className={input} value={search}
+              onChange={e => setSearch(e.target.value)} placeholder={t("Search ticker or question")} />
+            {historyError && <p className="mt-2 text-sm text-mut">{t("Research history unavailable.")}</p>}
+            <ul className="desk-history-list">
               {rows.map(r => <li key={r.run_id}>
                 <a aria-current={r.run_id === runId ? 'page' : undefined}
-                  className={outline + ' block break-words aria-[current=page]:border-[var(--desk-accent)] aria-[current=page]:bg-[#e7efe8]'}
+                  className="desk-history-entry"
                   href={runPath(r.run_id)} onClick={link(runPath(r.run_id))}>
-                  <span className="block font-mono text-xs font-semibold">{r.ticker} · {r.trade_date}</span>
-                  <span className="mt-1 block">{questionOf(r) || 'Research ' + r.run_id}</span>
-                  <span className="mt-1 block text-xs text-mut">{when(r)} · {r.status}</span>
+                  <span className="desk-history-meta"><code>{r.ticker}</code><span>{r.trade_date}</span></span>
+                  <span className="desk-history-question">{questionOf(r) || t('Research') + ' ' + r.run_id}</span>
+                  <span className="desk-history-time">{when(r, locale)} · {t(r.status)}</span>
                 </a>
               </li>)}
             </ul>
-            {!rows.length && !historyError && <p className="mt-2 text-sm text-mut">{search ? 'No matching runs.' : 'No research runs yet.'}</p>}
-            <a className="mt-4 inline-block text-sm underline" href="/reports" onClick={link('/reports')}>Browse complete archive</a>
+            {!rows.length && !historyError && <p className="mt-2 text-sm text-mut">{search ? t("No matching runs.") : t("No research runs yet.")}</p>}
+            <a className="desk-archive-link" href="/reports" onClick={link('/reports')}>{t("Browse complete archive")}</a>
+            <div className="desk-classic-entry hidden lg:block">{classic}</div>
           </aside>
-          <main className="mx-auto w-full min-w-0 max-w-[1200px] px-3 py-5 sm:px-8">
-            <div className="text-xs font-bold tracking-widest text-mut">TRADINGAGENTS V1</div>
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Research desk</h1>
-            {!run && !selectedId && <p className="mt-2 text-sm text-mut">Ask about a ticker, check the evidence, then continue your research.</p>}
+          <main className="desk-main" data-has-run={Boolean(run || selectedId)}>
+            {!(run && questionOf(run)) && <div className="desk-intro">
+              <h1>{t("Research desk")}</h1>
+              {!selectedId && <p>{t("Ask about a ticker, check the evidence, then continue your research.")}</p>}
+            </div>}
             {activeHeader && (!selectedIsCurrent || activeHeader.run_id !== runId) && <button type="button" className={outline + ' mt-3'}
-              onClick={() => onAdoptActive(activeHeader.run_id)}>Return to active run · {activeHeader.ticker}</button>}
-            <div className={sections ? 'grid min-w-0 gap-x-4 xl:grid-cols-[minmax(0,1fr)_230px]' : 'min-w-0'}>
-            {(run || selectedId) && <div className="min-w-0 xl:col-start-1">{answer}</div>}
-            {sourcePanel && <div className="min-w-0 xl:col-start-2 xl:row-start-1 xl:row-span-2">{sourcePanel}</div>}
-            <form onSubmit={start} className={card + ' mt-4 space-y-3 xl:col-start-1'} aria-label="Research composer">
+              onClick={() => onAdoptActive(activeHeader.run_id)}>{t("Return to active run ·")} {activeHeader.ticker}</button>}
+            <div className="desk-grid" data-evidence={Boolean(sourcePanel)}>
+            {(run || selectedId) && <div className="desk-center">{answer}</div>}
+            {sourcePanel && <div className="desk-side">{sourcePanel}</div>}
+            {onboarding || <form onSubmit={start} className="desk-composer" aria-label={t("Research composer")}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="font-semibold" htmlFor="research-question">Research question</label>
-                {draft.parent && <button type="button" className={outline} onClick={() => setDraft(old => ({ ...old, parent: undefined }))}>Clear context</button>}
+                <label className="desk-composer-title" htmlFor="research-question">{t("Research question")}</label>
+                {draft.parent && <button type="button" className={outline} onClick={() => setDraft(old => ({ ...old, parent: undefined }))}>{t("Clear context")}</button>}
               </div>
-              {draft.parent && <p className="break-words text-sm text-mut">Using run {draft.parent.id} as context: {draft.parent.question}</p>}
-              <textarea ref={questionRef} id="research-question" className={input} rows={3} maxLength={4000} required
-                placeholder="What changed in the company’s latest quarter?" value={draft.question}
+              {draft.parent && <p className="desk-context break-words">{t("Using run")} {draft.parent.id} {t("as context:")} {draft.parent.question}</p>}
+              <textarea ref={questionRef} id="research-question" className={input} rows={run ? 2 : 3} maxLength={4000} required
+                placeholder={t("What changed in the company’s latest quarter?")} value={draft.question}
                 onChange={e => setDraft(old => ({ ...old, question: e.target.value }))} />
-              {!run && <div className="flex flex-wrap gap-2" aria-label="Example questions">
-                {EXAMPLES.map(([label, sample]) => <button className={outline} key={label} type="button" onClick={() => {
-                  setDraft(old => ({ ...old, question: sample }));
+              {!run && <div className="flex flex-wrap gap-2" aria-label={t("Example questions")}>
+                {EXAMPLES.map(([label, sample]) => <button className="desk-button desk-example" key={label} type="button" onClick={() => {
+                  setDraft(old => ({ ...old, question: t(sample) }));
                   questionRef.current?.focus();
-                }}>{label}</button>)}
+                }}>{t(label)}</button>)}
               </div>}
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-sm font-semibold">Ticker symbol
+                <label className="block text-sm font-semibold">{t("Ticker symbol")}
                   <input className={input} value={draft.ticker} maxLength={24} readOnly={Boolean(draft.parent)}
                     onChange={e => setDraft(old => ({ ...old, ticker: e.target.value }))}
-                    placeholder="e.g. AAPL" autoCapitalize="characters" spellCheck={false} required />
+                    placeholder={t("e.g. AAPL")} autoCapitalize="characters" spellCheck={false} required />
                 </label>
-                <label className="block text-sm font-semibold">Research cutoff <span className="font-normal text-mut">(optional)</span>
-                  <input className={input} type="date" value={draft.tradeDate} readOnly={Boolean(draft.parent)}
-                    onChange={e => setDraft(old => ({ ...old, tradeDate: e.target.value }))} />
-                </label>
+                <div>
+                  <label htmlFor="research-cutoff" className="block text-sm font-semibold">
+                    {t("Research cutoff")} <span className="font-normal text-mut">{t("(optional)")}</span>
+                  </label>
+                  <div className="mt-1 flex items-stretch gap-2">
+                    <input id="research-cutoff" className={field} type="date"
+                      value={draft.tradeDate ?? localToday()} readOnly={Boolean(draft.parent)}
+                      onChange={e => setDraft(old => ({ ...old, tradeDate: e.target.value }))} />
+                    <button className={outline + ' shrink-0'} type="button" disabled={Boolean(draft.parent)}
+                      onClick={() => setDraft(old => ({ ...old, tradeDate: localToday() }))}>{t("Today")}</button>
+                  </div>
+                </div>
               </div>
-              {error && <p role="alert" className="break-words text-sm text-sell">{error}</p>}
+              {error && <p role="alert" className="break-words text-sm text-sell">{t(error)}</p>}
               {available !== true && <p role={availabilityError ? 'alert' : 'status'} className="text-sm text-mut">
-                {availabilityError ? 'Could not check the research engine. Reload to try again.' : available === null ?
-                  'Checking the research engine…' :
-                  'TradingAgents v1 is unavailable. Open the UI on localhost with the v1 CLI configured, or use Classic mode.'}
+                {availabilityError ? t("Could not check the research engine. Reload to try again.") : available === null ?
+                  t("Checking the research engine…") :
+                  t("TradingAgents v1 is unavailable. Open the UI on localhost with the v1 CLI configured, or use Classic mode.")}
               </p>}
-              <button className={primary} type="submit" disabled={!available || busy || slotBusy || !draft.ticker.trim() || !draft.question.trim()}>
-                {busy ? 'Starting research…' : slotBusy ? 'Research already running' : 'Start research'}
-              </button>
-            </form>
+              <div className="desk-composer-footer"><button className={primary} type="submit" disabled={!available || busy || slotBusy || !draft.ticker.trim() || !draft.question.trim()}>
+                {busy ? t("Starting research…") : slotBusy ? t("Research already running") : t("Start research")}
+              </button></div>
+            </form>}
             </div>
           </main>
         </div>

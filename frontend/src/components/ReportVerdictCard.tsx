@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React from 'react';
 import { Verdict } from '../types';
 
@@ -12,6 +13,7 @@ export const ReportVerdictCard: React.FC<ReportVerdictCardProps> = ({
   ticker,
   tradeDate,
 }) => {
+  const { t } = useLocale();
   const rating = verdict?.rating;
 
   // Determine signal color per Section 7:
@@ -39,21 +41,21 @@ export const ReportVerdictCard: React.FC<ReportVerdictCardProps> = ({
     <section
       className="border-b border-ink bg-paper select-none"
       data-testid="verdict-card"
-      aria-label="Report Verdict"
+      aria-label={t("Report Verdict")}
     >
       <div className="grid grid-cols-[minmax(0,1fr)] items-stretch px-4 sm:px-8 md:grid-cols-[auto_1px_minmax(0,1fr)] md:px-10">
         {/* Left column: display-scale recommendation action */}
         <div className="min-w-0 py-5 md:py-6 md:pr-10">
           <div className="text-xs font-semibold tracking-[0.13em] uppercase text-mut flex items-center gap-2">
             <i className={`w-2 h-2 ${dotBgClass} block shrink-0`} aria-hidden="true"></i>
-            <span>VERDICT · {sourceLabel}</span>
+            <span>{t("VERDICT ·")} {t(sourceLabel)}</span>
           </div>
 
           <div
             className={`break-words text-[clamp(1.75rem,9vw,3.75rem)] md:text-7xl font-semibold tracking-[-0.045em] leading-none mt-3.5 uppercase ${actionColorClass}`}
             data-testid="verdict-action"
           >
-            {rating || 'NO VERDICT'}
+            {t(rating || 'NO VERDICT')}
           </div>
 
           <div className="mt-2 text-xs text-mut tracking-[0.06em]">
@@ -70,7 +72,7 @@ export const ReportVerdictCard: React.FC<ReportVerdictCardProps> = ({
             {verdict?.price_target && (
               <div className="fig">
                 <span className="text-xs font-semibold tracking-[0.12em] uppercase text-faint block">
-                  Price Target
+                  {t("Price Target")}
                 </span>
                 <span className="text-2xl font-semibold tracking-tight text-ink num mt-1 block" data-testid="verdict-price-target">
                   {verdict.price_target}
@@ -81,7 +83,7 @@ export const ReportVerdictCard: React.FC<ReportVerdictCardProps> = ({
             {verdict?.entry_price && (
               <div className="fig">
                 <span className="text-xs font-semibold tracking-[0.12em] uppercase text-faint block">
-                  Entry Price
+                  {t("Entry Price")}
                 </span>
                 <span className="text-2xl font-semibold tracking-tight text-ink num mt-1 block">
                   {verdict.entry_price}
@@ -92,7 +94,7 @@ export const ReportVerdictCard: React.FC<ReportVerdictCardProps> = ({
             {verdict?.stop_loss && (
               <div className="fig">
                 <span className="text-xs font-semibold tracking-[0.12em] uppercase text-faint block">
-                  Stop Loss
+                  {t("Stop Loss")}
                 </span>
                 <span className="text-2xl font-semibold tracking-tight text-ink num mt-1 block">
                   {verdict.stop_loss}
@@ -103,7 +105,7 @@ export const ReportVerdictCard: React.FC<ReportVerdictCardProps> = ({
             {verdict?.position_sizing && (
               <div className="fig">
                 <span className="text-xs font-semibold tracking-[0.12em] uppercase text-faint block">
-                  Position Sizing
+                  {t("Position Sizing")}
                 </span>
                 <span className="text-2xl font-semibold tracking-tight text-ink num mt-1 block">
                   {verdict.position_sizing}

@@ -1,70 +1,71 @@
 # TradingAgents UI
 
-[English](README.md) · [兼容性矩阵](COMPATIBILITY.md)
+[English](README.md) · [安装详情](docs/installation.md) · [引擎兼容性](COMPATIBILITY.md)
 
-一个在本机运行的 [TradingAgents](https://github.com/TauricResearch/TradingAgents) 研究工作台。**提一个市场问题，查看研究过程，之后还能找回那一次报告。** 研究由固定版本的上游 CLI 执行，本项目负责启动、展示和归档。不下单，也不连接券商账户。
+**一个在本机运行的 [TradingAgents](https://github.com/TauricResearch/TradingAgents) 研究工作台。** 输入标的和问题，查看研究过程，之后还能找回那一次报告。上游引擎负责分析，本项目负责交互、展示和归档。不连接券商，也不下单。
 
-![新版研究台展示同一日期的两条 AAPL 研究、已完成的答案和追问入口](images/trade-ui-research-desk.png)
+## 一行启动
 
-*新版研究台截图使用离线演示数据，不是实时市场报告。*
-
-## 在本机运行
-
-**准备：** Python 3.10+、[uv](https://docs.astral.sh/uv/)，以及 v1 研究引擎所需的 Node.js 22+（仅构建界面时 Node.js 18+ 即可）。
+在 **macOS 或 Linux** 的 Bash / Zsh 终端粘贴：
 
 ```bash
-git clone https://github.com/Kevoyuan/tradingagents-ui.git
-cd tradingagents-ui
-uv venv --python 3.11
-source .venv/bin/activate
-uv pip install -e .
-bash scripts/build-frontend.sh
+(p="$(mktemp)" && trap 'rm -f -- "$p"' EXIT && curl -fsSL https://raw.githubusercontent.com/Kevoyuan/tradingagents-ui/main/scripts/quickstart.sh -o "$p" && bash "$p")
 ```
 
-要运行真实研究，再安装固定版本的 CLI 并选模型。下面用 DeepSeek 举例：启动前在同一个终端导出 `DEEPSEEK_API_KEY`；需要 Tauric 数据时，再导出 `TAURIC_API_KEY`。
+首次启动会下载应用和专用运行环境，然后打开浏览器。无需登录 GitHub、无需 sudo，也不用先装 Git、Python 或 Node。以后运行同一条命令即可打开。没有桌面的 Linux 会打印访问地址。[系统要求与排查](docs/installation.md#one-command-quick-start)。
 
-```bash
-npm install -g @tauric/tradingagents@1.0.3
-export TRADINGAGENTS_RESEARCH_CLI="$(command -v tradingagents)"
-export TRADINGAGENTS_RESEARCH_MODEL="deepseek/deepseek-v4-flash"
-trade-ui
-```
+- **先试用：** 点 **试用模拟数据**，不用填 API Key。
+- **开始真实研究：** 点 **配置真实研究**，选择 DeepSeek、OpenAI 或 Anthropic，再填写模型 ID 和对应的 API Key。仅保存不会触发付费请求。可以输入 **AAPL**，问「哪些证据支持这个投资判断？什么情况会推翻它？」
+- **想双击启动：** 可选 [Apple 芯片 Mac 独立预览版](docs/installation.md#standalone-apple-silicon-mac-app-preview)，不必先走终端流程。该预览版未做 Apple 公证。Windows 用户可用 [Classic 模拟启动器](docs/installation.md#windows)。
 
-打开 [localhost:8501](http://localhost:8501)。可以先试试标的 **AAPL**，问「哪些证据支持或反对它目前的估值？」截止日期可留空；它是交给引擎的研究时间截点，不等于历史回测。
+## 研究工作台
 
-**只想看看界面？** 不用装 CLI 或配 API Key，直接运行 `trade-ui`，进入 **Classic mode** 试用模拟数据或查看已有报告。
+![研究工作台展示 AAPL 报告、运行记录和追问入口](images/trade-ui-research-desk.png)
 
-## 从问题到报告
+*截图使用离线演示数据，不是实时市场报告。*
 
-| 我想做什么 | 在哪操作 |
+| 我想做什么 | 怎么用 |
 | --- | --- |
-| 查看进度或取消 | **Research desk** 实时显示各研究角色的进度。取消后会先显示请求已发出，等服务端确认才显示已取消。 |
-| 找回某次报告 | 在 **Research history** 搜索标的或问题。即使标的和截止日期相同，不同运行也会独立保存。 |
-| 把原问题再跑一遍 | **Rerun** 带回原问题和参数，不带上一次的答案。 |
-| 沿着上一份报告追问 | **Follow up** 保留标的与截止日期，最多把所选已完成报告的 12,000 个字符发给模型作为参考。 |
-| 阅读或下载 | 打开完整报告查看来源，或点 **Download Markdown**。部分结果会明确标注，不能作为追问的来源。 |
+| 选择研究日期 | 新任务默认用浏览器时区的今天。点 **今日** 只更新截止日期，不会启动任务。截止日期不等于历史回测。 |
+| 看进度或取消 | 运行期间实时显示进度。取消后先显示等待确认，服务端确认停止才显示已取消。 |
+| 找回某次报告 | 按标的或问题搜历史。同一个标的、同一个日期的不同任务也会分开保存。 |
+| 重跑或追问 | **重跑**复用问题和参数，不带旧答案。**追问**保留标的与截止日期，最多把所选已完成报告的 12,000 个字符发给模型作参考。 |
+| 查来源或留存 | 打开完整报告查看来源，也可下载 Markdown。若触及运行上限并保存了答案，会标为部分结果，不能作为追问来源。 |
 
-v1 输出的是带来源的研究报告，不会生成 Classic 的买卖判定。请在使用结论前核对原始来源。
+顶部 **中文 / EN** 和 **设置** 都能切换语言。首次跟随浏览器语言，之后会记住选择；已生成的报告保持原文。
 
-## Classic 报告与分析
+## Classic 报告
 
-已有报告无需安装旧引擎就能阅读。Classic 阅读器保留原有图表、可折叠章节和主题 HTML 导出。要运行旧版 Python 五阶段分析，在同一个环境里执行 `uv pip install -e ".[legacy]"`，然后在 **Settings** 选择模型和服务商。该模式固定使用 TradingAgents v0.5.0。
+不用安装旧引擎也能阅读已有的 Classic 报告，原来的图表、可折叠章节和主题 HTML 导出都保留。想运行旧版五阶段分析，再按需安装 [Classic Python 引擎](docs/installation.md#classic-engine)。
 
 ![Classic 报告阅读器展示章节目录和 HTML 导出入口](images/trade-ui-classic-reader.png)
 
 <details>
-<summary>查看 Classic HTML 导出示例</summary>
+<summary>展开查看 HTML 导出示例</summary>
 
 ![Classic 模式导出的主题 HTML 报告](images/trade-ui-exported-html-report.png)
 
 </details>
 
-## 模型服务商、存储和网络
+## 引擎、密钥和数据
 
-- **v1 研究：** CLI 路径、模型和服务商在启动服务的环境中配置，不从 Settings 读取。CLI 只接收对应模型服务商的 Key 和可选的 Tauric 数据 Key，不会读 Classic 的凭据文件或复用 TradingAgents 登录状态。兼容端点用 `openai-compatible/model-id` 和 `TRADINGAGENTS_RESEARCH_BASE_URL`；需要鉴权时设 `TRADINGAGENTS_MODEL_API_KEY`。
-- **Classic：** 保存的服务商 Key 存在 `~/.tradingagents/.env`，在系统支持时仅当前用户可访问。报告默认放在 `~/.tradingagents/logs/`，运行记录默认放在 `~/.tradingagents/runs/`。界面在本机运行，不代表托管模型和数据请求可以离线。
-- **局域网：** `trade-ui` 默认只监听本机，可用 `trade-ui --port 9000` 改端口。[局域网模式](docs/lan-access.md) 只适合可信网络；发起 v1 运行及按次读取 v1 报告仍须从 localhost 访问。
+- **Research v1** 默认用上游 `@tauric/tradingagents@1.0.3` CLI，输出研究和来源，不输出 Classic 的买卖判定。本地运行不等于离线：托管模型和市场数据仍需要联网，模型 Key 也不会自动开启 Tauric 数据。[配置 Tauric 或兼容模型端点](docs/installation.md#enable-real-research)。
+- **默认只在本机访问。** 一行启动和桌面版只监听本机。Research 的 Key 存在当前用户可读的本地文件，运行时用于所选服务商；Classic 凭据另存。报告和运行记录默认在 `~/.tradingagents/logs/` 和 `~/.tradingagents/runs/`。[源码版局域网访问](docs/lan-access.md)仅适用于可信网络，并有额外限制。
+- **引擎自动更新默认关闭。** 源码版可[手动开启 v1 更新](docs/installation.md#optional-v1-engine-updates)。一行启动和桌面版使用固定版本；更新器不更新 UI 或 Classic。
 
-## 更多文档
+在使用结论前，请先核对报告来源。
 
-[安装说明（含 macOS 和 Windows）](docs/installation.md) · [Classic 服务商配置](docs/providers.md) · [开发与测试](docs/development.md)
+<details>
+<summary>开发者：从源码启动</summary>
+
+先安装 Git、[uv](https://docs.astral.sh/uv/) 和 Node.js 22+（含 npm），再运行：
+
+```bash
+git clone https://github.com/Kevoyuan/tradingagents-ui.git
+cd tradingagents-ui
+./run.sh
+```
+
+打开 [localhost:8501](http://localhost:8501)。没有 Key 可选择 **经典分析 → 模拟运行**。更多见[源码安装和引擎配置](docs/installation.md#source-checkout-developer-setup)和[开发与测试](docs/development.md)。
+
+</details>

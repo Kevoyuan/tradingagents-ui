@@ -19,7 +19,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUN_SCRIPT = REPO_ROOT / "run.sh"
 
 
-HEALTH_PAYLOAD = '{"status":"ok"}'
+HEALTH_PAYLOAD = 'HTTP/1.1 200 OK\nx-tradingagents-ui: 1\n\n{"status":"ok"}'
 # What a stray Streamlit instance answers on /health: 200, but HTML not JSON.
 FOREIGN_PAYLOAD = "<!doctype html><html><body>streamlit</body></html>"
 
@@ -47,12 +47,15 @@ def _prepare_fake_tools(
     return bin_dir, calls
 
 
-def _run_script(bin_dir: pathlib.Path, *args: str) -> subprocess.CompletedProcess[str]:
+def _run_script(
+    bin_dir: pathlib.Path, *args: str, script: pathlib.Path = RUN_SCRIPT
+) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
     env.pop("TRADINGAGENTS_UI_PORT", None)
+    env["HOME"] = str(bin_dir.parent)
     return subprocess.run(
-        ["bash", str(RUN_SCRIPT), *args],
+        ["bash", str(script), *args],
         cwd=REPO_ROOT,
         env=env,
         capture_output=True,
@@ -75,6 +78,7 @@ def test_reuses_server_already_listening_on_the_default_port(tmp_path):
     assert "open http://localhost:8501" in log
     # It must stop there instead of falling through to a second server startup.
     assert "trade_ui.cli" not in log
+    assert "lsof" not in log
 
 
 def test_reports_foreign_process_holding_the_port(tmp_path):
@@ -95,5 +99,22 @@ def test_guard_follows_the_port_passed_on_the_command_line(tmp_path):
 
     assert result.returncode == 0, result.stderr
     log = calls.read_text(encoding="utf-8")
-    assert "-iTCP:8502" in log
+    assert "http://127.0.0.1:8502/health" in log
     assert "open http://localhost:8502" in log
+
+
+def test_desktop_reuses_healthy_backend_without_python_or_lsof(tmp_path):
+    bin_dir, calls = _prepare_fake_tools(tmp_path, port_busy=True, health_body=HEALTH_PAYLOAD)
+    result = _run_script(bin_dir, script=REPO_ROOT / "scripts" / "launch-local-webapp.sh")
+    assert result.returncode == 0, result.stderr
+    log = calls.read_text(encoding="utf-8")
+    assert "/health" in log and "lsof" not in log and "_stcore" not in log
+    assert "open " in log
+
+
+def test_lan_does_not_reuse_the_loopback_only_server(tmp_path):
+    bin_dir, calls = _prepare_fake_tools(tmp_path, port_busy=True, health_body=HEALTH_PAYLOAD)
+    result = _run_script(bin_dir, "--lan")
+    assert result.returncode == 1
+    assert "Port 8501 is already in use" in result.stderr
+    assert "open " not in calls.read_text(encoding="utf-8")

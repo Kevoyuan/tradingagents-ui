@@ -16,3 +16,5 @@ node_modules/
 build/
 dist/
 trade_ui/static/
+
+*.egg-info/

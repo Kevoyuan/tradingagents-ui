@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React, { useMemo } from 'react';
 import { AgentInfo, RunHeader, RunStats } from '../types';
 
@@ -34,6 +35,7 @@ export const RightRail: React.FC<RightRailProps> = ({
   elapsedFormatted,
   tokenHistory = [],
 }) => {
+  const { t } = useLocale();
   const activeCount = agents.filter((a) => a.status === 'done').length;
   const totalAgents = agents.length;
 
@@ -105,7 +107,7 @@ export const RightRail: React.FC<RightRailProps> = ({
       <section>
         <div className="flex items-baseline gap-3.5 pb-2.5 border-b border-ink">
           <h2 className="text-xs font-bold tracking-[0.15em] uppercase text-ink">
-            Who is speaking
+            {t("Who is speaking")}
           </h2>
           <span className="ml-auto text-[13px] text-mut tracking-[0.03em] num" data-testid="roster-count">
             {activeCount} / {totalAgents}
@@ -113,16 +115,16 @@ export const RightRail: React.FC<RightRailProps> = ({
         </div>
 
         <div className="mt-3.5 space-y-4">
-          {teams.map((t) => (
-            <div key={t.key} className="space-y-1">
+          {teams.map((team) => (
+            <div key={team.key} className="space-y-1">
               <div className="text-xs font-bold tracking-[0.14em] uppercase text-faint pb-1.5 border-b border-rule flex justify-between">
-                <span>{t.title}</span>
+                <span>{t(team.title)}</span>
                 <span className="num font-semibold">
-                  {t.done} / {t.total}
+                  {team.done} / {team.total}
                 </span>
               </div>
               <ul className="list-none m-0 p-0">
-                {t.agents.map((ag) => {
+                {team.agents.map((ag) => {
                   let mkClass = 'border border-faint bg-transparent';
                   let nmClass = 'text-[14.5px] text-faint';
                   let rightText = 'queued';
@@ -147,7 +149,7 @@ export const RightRail: React.FC<RightRailProps> = ({
                         className={`w-[9px] h-[9px] self-center shrink-0 ${mkClass}`}
                         aria-hidden="true"
                       />
-                      <span className={nmClass}>{ag.name}</span>
+                      <span className={nmClass}>{t(ag.name)}</span>
                       <span className="text-[12.5px] text-faint num">{rightText}</span>
                     </li>
                   );
@@ -162,10 +164,10 @@ export const RightRail: React.FC<RightRailProps> = ({
       <section className="burn">
         <div className="flex items-baseline gap-3.5 pb-2.5 border-b border-ink">
           <h2 className="text-xs font-bold tracking-[0.15em] uppercase text-ink">
-            Token burn
+            {t("Token burn")}
           </h2>
           <span className="ml-auto text-[13px] text-mut tracking-[0.03em]">
-            by elapsed time
+            {t("by elapsed time")}
           </span>
         </div>
 
@@ -178,7 +180,7 @@ export const RightRail: React.FC<RightRailProps> = ({
 
             <div className="ml-auto text-right">
               <span className="text-xs font-semibold tracking-[0.12em] uppercase text-faint block">
-                Est. cost
+                {t("Est. cost")}
               </span>
               <div className="text-[22px] font-semibold tracking-tight text-ink num">
                 {formatCost(stats?.cost_usd)}
@@ -192,7 +194,7 @@ export const RightRail: React.FC<RightRailProps> = ({
             viewBox="0 0 364 118"
             preserveAspectRatio="none"
             role="img"
-            aria-label="Token burn across elapsed time"
+            aria-label={t("Token burn across elapsed time")}
           >
             <line x1="0" y1="96" x2="364" y2="96" stroke="#dcdad4" />
             <line x1="0" y1="62" x2="364" y2="62" stroke="#ebe9e4" />
@@ -226,11 +228,11 @@ export const RightRail: React.FC<RightRailProps> = ({
           <div className="flex gap-5 mt-3 text-[12.5px] text-mut">
             <span className="flex items-center gap-2">
               <i className="w-4 h-0.5 block bg-ink" />
-              input {formatTokens(stats?.tokens_in || 0)}
+              {t("input")} {formatTokens(stats?.tokens_in || 0)}
             </span>
             <span className="flex items-center gap-2">
               <i className="w-4 h-0.5 block bg-faint" />
-              output {formatTokens(stats?.tokens_out || 0)}
+              {t("output")} {formatTokens(stats?.tokens_out || 0)}
             </span>
           </div>
         </div>
@@ -240,7 +242,7 @@ export const RightRail: React.FC<RightRailProps> = ({
       <section>
         <div className="flex items-baseline gap-3.5 pb-2.5 border-b border-ink">
           <h2 className="text-xs font-bold tracking-[0.15em] uppercase text-ink">
-            Run stats
+            {t("Run stats")}
           </h2>
           <span className="ml-auto text-[13px] text-mut tracking-[0.03em]">
             {header?.config?.quick_model || 'standard_run'}
@@ -250,7 +252,7 @@ export const RightRail: React.FC<RightRailProps> = ({
         <div className="grid grid-cols-2 border-t border-l border-rule mt-3.5 bg-paper">
           <div className="border-r border-b border-rule p-3">
             <div className="text-xs font-bold tracking-[0.12em] uppercase text-faint">
-              LLM calls
+              {t("LLM calls")}
             </div>
             <div className="text-[19px] font-semibold tracking-tight mt-0.5 text-ink num">
               {stats?.llm_calls || 0}
@@ -258,7 +260,7 @@ export const RightRail: React.FC<RightRailProps> = ({
           </div>
           <div className="border-r border-b border-rule p-3">
             <div className="text-xs font-bold tracking-[0.12em] uppercase text-faint">
-              Tool calls
+              {t("Tool calls")}
             </div>
             <div className="text-[19px] font-semibold tracking-tight mt-0.5 text-ink num">
               {stats?.tool_calls || 0}
@@ -266,7 +268,7 @@ export const RightRail: React.FC<RightRailProps> = ({
           </div>
           <div className="border-r border-b border-rule p-3">
             <div className="text-xs font-bold tracking-[0.12em] uppercase text-faint">
-              Tokens in
+              {t("Tokens in")}
             </div>
             <div className="text-[19px] font-semibold tracking-tight mt-0.5 text-ink num">
               {formatTokens(stats?.tokens_in || 0)}
@@ -274,7 +276,7 @@ export const RightRail: React.FC<RightRailProps> = ({
           </div>
           <div className="border-r border-b border-rule p-3">
             <div className="text-xs font-bold tracking-[0.12em] uppercase text-faint">
-              Tokens out
+              {t("Tokens out")}
             </div>
             <div className="text-[19px] font-semibold tracking-tight mt-0.5 text-ink num">
               {formatTokens(stats?.tokens_out || 0)}
@@ -282,7 +284,7 @@ export const RightRail: React.FC<RightRailProps> = ({
           </div>
           <div className="border-r border-b border-rule p-3">
             <div className="text-xs font-bold tracking-[0.12em] uppercase text-faint">
-              Reports
+              {t("Reports")}
             </div>
             <div className="text-[19px] font-semibold tracking-tight mt-0.5 text-ink num">
               {reportsDone} / {totalReports}
@@ -290,7 +292,7 @@ export const RightRail: React.FC<RightRailProps> = ({
           </div>
           <div className="border-r border-b border-rule p-3">
             <div className="text-xs font-bold tracking-[0.12em] uppercase text-faint">
-              Elapsed
+              {t("Elapsed")}
             </div>
             <div className="text-[19px] font-semibold tracking-tight mt-0.5 text-ink num">
               {elapsedFormatted}
@@ -301,8 +303,7 @@ export const RightRail: React.FC<RightRailProps> = ({
 
       {/* Footnote */}
       <p className="text-[12.5px] leading-relaxed text-faint border-t border-rule pt-3 mt-1">
-        Refreshing this page does not interrupt the run. Reopening reconnects to the live
-        stream and backfills anything missed.
+        {t("Refreshing this page does not interrupt the run. Reopening reconnects to the live stream and backfills anything missed.")}
       </p>
     </aside>
   );

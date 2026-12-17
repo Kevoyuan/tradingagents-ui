@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React from 'react';
 import { RunStatus, Verdict } from '../types';
 
@@ -24,6 +25,7 @@ export const VerdictBand: React.FC<VerdictBandProps> = ({
   totalReports,
   elapsedFormatted,
 }) => {
+  const { t } = useLocale();
   // Determine verdict rating and colors
   let ratingText = verdict?.rating || (runStatus === 'completed' ? 'HOLD' : 'ANALYZING');
   let signalColor = 'var(--faint)';
@@ -78,11 +80,11 @@ export const VerdictBand: React.FC<VerdictBandProps> = ({
   const positionSizing = verdict?.position_sizing || '—';
   const summary =
     verdict?.executive_summary ||
-    (verdict?.price_target ? `Price Target: ${verdict.price_target}` : null) ||
-    'Multi-agent financial analysis pipeline evaluating real-time indicators and risk parameters.';
+    (verdict?.price_target ? t('Price Target: {price}', { price: verdict.price_target }) : null) ||
+    t('Multi-agent financial analysis pipeline evaluating real-time indicators and risk parameters.');
 
   const nowText = activeAgent
-    ? `${activeAgent} · ${activeActivity || 'evaluating signals'}`
+    ? `${t(activeAgent)} · ${t(activeActivity || 'evaluating signals')}`
     : runStatus === 'completed'
       ? 'All agents finished · Report complete'
       : runStatus === 'cancelled'
@@ -105,7 +107,7 @@ export const VerdictBand: React.FC<VerdictBandProps> = ({
               style={{ backgroundColor: signalColor }}
               aria-hidden="true"
             />
-            <span>{sourceCaption}</span>
+            <span>{t(sourceCaption)}</span>
           </div>
 
           <div
@@ -113,7 +115,7 @@ export const VerdictBand: React.FC<VerdictBandProps> = ({
             style={{ color: signalColor }}
             data-testid="verdict-action"
           >
-            {ratingText.toUpperCase()}
+            {t(ratingText).toUpperCase()}
           </div>
 
           {convictionMarker && (
@@ -121,7 +123,7 @@ export const VerdictBand: React.FC<VerdictBandProps> = ({
               className="mt-1.5 text-xs font-semibold tracking-wider uppercase"
               style={{ color: signalColor }}
             >
-              {convictionMarker}
+              {t(convictionMarker)}
             </div>
           )}
         </div>
@@ -134,7 +136,7 @@ export const VerdictBand: React.FC<VerdictBandProps> = ({
           <div className="flex gap-11">
             <div>
               <div className="text-xs font-semibold tracking-[0.12em] uppercase text-faint">
-                Entry price
+                {t("Entry price")}
               </div>
               <div className="text-[26px] font-semibold tracking-[-0.025em] mt-1 text-ink num">
                 {entryPrice}
@@ -142,7 +144,7 @@ export const VerdictBand: React.FC<VerdictBandProps> = ({
             </div>
             <div>
               <div className="text-xs font-semibold tracking-[0.12em] uppercase text-faint">
-                Stop loss
+                {t("Stop loss")}
               </div>
               <div className="text-[26px] font-semibold tracking-[-0.025em] mt-1 text-ink num">
                 {stopLoss}
@@ -150,7 +152,7 @@ export const VerdictBand: React.FC<VerdictBandProps> = ({
             </div>
             <div>
               <div className="text-xs font-semibold tracking-[0.12em] uppercase text-faint">
-                Position sizing
+                {t("Position sizing")}
               </div>
               <div className="text-[26px] font-semibold tracking-[-0.025em] mt-1 text-ink num">
                 {positionSizing}
@@ -169,17 +171,17 @@ export const VerdictBand: React.FC<VerdictBandProps> = ({
         <div className="py-6 pl-11 flex flex-col justify-center gap-3.5">
           <div className="flex items-baseline gap-3">
             <span className="text-xs font-semibold tracking-[0.12em] uppercase text-faint">
-              Now
+              {t("Now")}
             </span>
             <span className="text-[15px] font-semibold text-ink" data-testid="active-agent-now">
-              {nowText}
+              {activeAgent ? nowText : t(nowText)}
             </span>
           </div>
 
           <div className="flex gap-7">
             <div>
               <div className="text-xs font-semibold tracking-[0.12em] uppercase text-faint">
-                Agents
+                {t("Agents")}
               </div>
               <div className="text-[17px] font-semibold mt-1 text-ink num">
                 {agentsDone} / {totalAgents}
@@ -187,7 +189,7 @@ export const VerdictBand: React.FC<VerdictBandProps> = ({
             </div>
             <div>
               <div className="text-xs font-semibold tracking-[0.12em] uppercase text-faint">
-                Reports
+                {t("Reports")}
               </div>
               <div className="text-[17px] font-semibold mt-1 text-ink num">
                 {reportsDone} / {totalReports}
@@ -195,7 +197,7 @@ export const VerdictBand: React.FC<VerdictBandProps> = ({
             </div>
             <div>
               <div className="text-xs font-semibold tracking-[0.12em] uppercase text-faint">
-                Elapsed
+                {t("Elapsed")}
               </div>
               <div className="text-[17px] font-semibold mt-1 text-ink num">
                 {elapsedFormatted}

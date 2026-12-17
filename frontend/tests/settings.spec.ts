@@ -41,26 +41,24 @@ test.describe('Settings Screen', () => {
     const question = page.getByRole('textbox', { name: 'Research question' });
     await question.fill('Keep this unfinished question.');
 
-    // The trigger is the gear in the left icon rail.
+    // The trigger lives in the top navigation.
     await page.locator('[data-testid="nav-settings"]').click();
 
     const drawer = page.locator('[data-testid="settings-drawer"]');
     await expect(drawer).toBeVisible();
     await expect(page.locator('[data-testid="settings-scrim"]')).toBeVisible();
 
-    // It sits immediately right of the 56px icon rail, so the rail stays
-    // visible and usable - the drawer must never cover navigation.
+    // The drawer sits below the top navigation, with no reserved icon column.
     const box = await drawer.boundingBox();
     expect(box).not.toBeNull();
-    expect(Math.round(box!.x)).toBe(56);
+    expect(Math.round(box!.x)).toBe(0);
     expect(Math.round(box!.width)).toBeGreaterThan(700);
 
-    // The nav rail is still on screen and still clickable while Settings is open.
-    const rail = page.locator('nav[aria-label="Sidebar Navigation"]');
-    await expect(rail).toBeVisible();
-    const railBox = await rail.boundingBox();
-    expect(railBox).not.toBeNull();
-    expect(railBox!.x + railBox!.width).toBeLessThanOrEqual(Math.round(box!.x) + 1);
+    const nav = page.getByRole('navigation', { name: 'Main Navigation', exact: true });
+    await expect(nav).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Sidebar Navigation' })).toHaveCount(0);
+    const navBox = await nav.boundingBox();
+    expect(navBox!.y + navBox!.height).toBeLessThanOrEqual(box!.y + 1);
     await expect(page.locator('[data-testid="nav-monitor"]')).toBeVisible();
 
     // The research draft stays mounted behind the scrim.

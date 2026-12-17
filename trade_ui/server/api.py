@@ -58,8 +58,37 @@ def _run_for_client(run: RunHeader, request: Request) -> RunHeader:
 def available_engines(request: Request) -> dict[str, bool]:
     """Describe the opt-in v1 engine without exposing local paths or credentials."""
     registry = get_registry(request)
-    return {"research_v1": _is_local(request) and registry.research_available,
-            "legacy": registry.legacy_available}
+    local = _is_local(request)
+    status = {"research_v1": local and registry.research_available, "legacy": registry.legacy_available}
+    if local and registry.updater is not None:
+        status["research_auto_update"] = True
+    if local and registry.desktop_setup is not None:
+        status["desktop_setup"] = True
+    return status
+
+
+@router.get("/desktop/setup")
+def desktop_setup_status(request: Request) -> dict[str, str | bool]:
+    setup = get_registry(request).desktop_setup
+    if setup is None or not _is_local(request):
+        raise HTTPException(status_code=404)
+    return setup.status()
+
+
+@router.put("/desktop/setup")
+def save_desktop_setup(payload: dict[str, Any], request: Request) -> dict[str, str | bool]:
+    setup = get_registry(request).desktop_setup
+    if setup is None or not _is_local(request):
+        raise HTTPException(status_code=404)
+    if request.headers.get("origin") != f"{request.url.scheme}://{request.url.netloc}":
+        raise HTTPException(status_code=403, detail="Open setup in the desktop app.")
+    try:
+        setup.save(payload.get("model"), payload.get("api_key"))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail="Could not save local settings.") from exc
+    return setup.status()
 
 
 @router.post("/runs", status_code=status.HTTP_201_CREATED)

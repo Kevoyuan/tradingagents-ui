@@ -1,12 +1,16 @@
+import { localToday } from '../lib/dates';
+import { useLocale, LanguageToggle } from '../lib/locale';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ProviderCatalog, UserPreferencesResponse } from '../types';
 
 interface SettingsScreenProps {
   onNavigate: (path: string) => void;
   onClose?: () => void;
+  desktopSetup?: React.ReactNode;
 }
 
-export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onClose }) => {
+export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onClose, desktopSetup }) => {
+  const { t } = useLocale();
   // Rendered as a modal drawer over the current screen. Closing returns to
   // whatever was behind it; onNavigate is the fallback for direct /settings hits.
   const close = onClose ?? (() => onNavigate('/'));
@@ -37,7 +41,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
 
   // Form states
   const [ticker, setTicker] = useState<string>('NBIS');
-  const [analysisDate, setAnalysisDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [analysisDate, setAnalysisDate] = useState<string>(localToday);
   const [language, setLanguage] = useState<string>('English');
   const [selectedAnalysts, setSelectedAnalysts] = useState<string[]>([
     'market',
@@ -284,7 +288,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
   if (isLoading) {
     return (
       <div className="p-8 max-w-4xl mx-auto font-grotesk text-ink">
-        <div className="text-xs uppercase tracking-widest text-faint">Loading Preferences...</div>
+        <div className="text-xs uppercase tracking-widest text-faint">{t("Loading Preferences...")}</div>
       </div>
     );
   }
@@ -292,61 +296,68 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
   return (
     <>
       <div
-        className="fixed inset-y-0 right-0 left-14 z-40 bg-[rgba(10,10,10,.38)]"
+        className="settings-overlay fixed inset-x-0 bottom-0 z-40 bg-[rgba(10,10,10,.38)]"
         onClick={close}
         data-testid="settings-scrim"
         aria-hidden="true"
       />
       <aside
+        id="app-settings"
         role="dialog"
         aria-modal="true"
-        aria-label="Settings"
-        className="fixed left-14 top-0 bottom-0 z-50 w-[840px] max-w-[calc(92vw-3.5rem)] bg-paper border-r border-ink flex flex-col font-grotesk text-ink"
+        aria-label={t("Settings")}
+        className="settings-overlay fixed left-0 bottom-0 z-50 w-[840px] max-w-[96vw] bg-paper border-r border-ink flex flex-col font-grotesk text-ink"
         data-testid="settings-drawer"
       >
-        <header className="flex-none h-[56px] border-b border-ink px-6 flex items-center gap-3">
-          <h1 className="text-[12px] font-bold tracking-[0.16em] uppercase text-ink">Settings</h1>
-          <span className="font-mono text-[11px] text-faint">saved locally</span>
+        <header className="flex-none h-[44px] border-b border-ink px-6 flex items-center gap-3">
+          <h1 className="text-[12px] font-bold tracking-[0.16em] uppercase text-ink">{t("Settings")}</h1>
+          <span className="font-mono text-[11px] text-faint">{t("saved locally")}</span>
+          <LanguageToggle className="ml-auto shrink-0 rounded border border-rule px-2 py-1 text-xs font-semibold hover:bg-page" />
           <button
             type="button"
             onClick={close}
-            aria-label="Close settings"
-            className="ml-auto w-[26px] h-[26px] grid place-items-center border border-rule bg-paper text-ink hover:bg-page cursor-pointer"
+            aria-label={t("Close settings")}
+            className="w-[26px] h-[26px] grid place-items-center border border-rule bg-paper text-ink hover:bg-page cursor-pointer"
             data-testid="settings-close"
           >
             ✕
           </button>
         </header>
 
-        <div className="flex-none border-b border-rule bg-page px-6 py-2.5">
-          <div className="text-[11px] font-bold tracking-[0.14em] uppercase text-faint">Next run</div>
-          <div className="font-mono text-[12.5px] mt-1 truncate text-ink" data-testid="settings-next-run">
-            {ticker} · {analysisDate} · {language} · {depthKey} · {provider} · {quickModel}
+        <div className="flex flex-none items-center gap-3 border-b border-rule bg-page px-6 py-1.5">
+          <div className="shrink-0 text-[11px] font-bold tracking-[0.14em] uppercase text-faint">{t("Next run")}</div>
+          <div className="min-w-0 truncate font-mono text-[12px] text-ink" data-testid="settings-next-run">
+            {ticker} · {analysisDate} · {t(language)} · {t(depthKey)} · {provider} · {quickModel}
           </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-1 pt-0" data-testid="settings-body">
         {saveStatus === 'success' && (
           <div className="mb-6 p-3 bg-green-50 border border-green-600 text-green-800 text-xs font-medium" data-testid="save-success-banner">
-            ✓ {statusMessage}
+            ✓ {t(statusMessage)}
           </div>
         )}
         {saveStatus === 'error' && (
           <div className="mb-6 p-3 bg-red-50 border border-sell text-sell text-xs font-medium" data-testid="save-error-banner">
-            ✕ {statusMessage}
+            ✕ {t(statusMessage)}
           </div>
         )}
+
+        {desktopSetup && <section className="border-b border-rule py-4">
+          <h2 className="mb-3 text-sm font-semibold">{t('Set up real research')}</h2>
+          {desktopSetup}
+        </section>}
 
         <form id="settings-form" onSubmit={handleSave} className="space-y-0">
           {/* Section 1: Analysis Parameters */}
           <section className="border-b border-rule py-1">
             <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink mb-1 pb-1 border-b border-ink">
-              1. Analysis Parameters
+              {t("1. Analysis Parameters")}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
               <div>
                 <label htmlFor="settings-ticker" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
-                  Default Ticker Symbol
+                  {t("Default Ticker Symbol")}
                 </label>
                 <input
                   id="settings-ticker"
@@ -361,7 +372,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
 
               <div>
                 <label htmlFor="settings-date" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
-                  Analysis Trade Date
+                  {t("Analysis Trade Date")}
                 </label>
                 <input
                   id="settings-date"
@@ -376,7 +387,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
 
               <div>
                 <label htmlFor="settings-language" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
-                  Output Language
+                  {t("Output Language")}
                 </label>
                 <select
                   id="settings-language"
@@ -387,7 +398,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                 >
                   {(catalog?.languages || ['English', 'Chinese']).map((lang) => (
                     <option key={lang} value={lang}>
-                      {lang}
+                      {t(lang)}
                     </option>
                   ))}
                 </select>
@@ -395,7 +406,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
 
               <div>
                 <label htmlFor="settings-depth" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
-                  Research Depth
+                  {t("Research Depth")}
                 </label>
                 <select
                   id="settings-depth"
@@ -406,7 +417,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                 >
                   {Object.keys(catalog?.depth_options || { 'Deep (5 rounds)': 5 }).map((dk) => (
                     <option key={dk} value={dk}>
-                      {dk}
+                      {t(dk)}
                     </option>
                   ))}
                 </select>
@@ -415,7 +426,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
 
             <div className="mt-5">
               <span className="block text-xs font-bold uppercase tracking-wider text-faint mb-2">
-                Active Analysts
+                {t("Active Analysts")}
               </span>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 {(catalog?.analyst_options || [
@@ -434,7 +445,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                       onChange={() => toggleAnalyst(analyst.id)}
                       className="accent-ink"
                     />
-                    <span className="font-medium text-ink">{analyst.label}</span>
+                    <span className="font-medium text-ink">{t(analyst.label)}</span>
                   </label>
                 ))}
               </div>
@@ -444,13 +455,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
           {/* Section 2: LLM Provider & Models */}
           <section className="border-b border-rule py-1">
             <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink mb-1 pb-1 border-b border-ink">
-              2. LLM Provider & Models
+              {t("2. LLM Provider & Models")}
             </h2>
 
             <div className="space-y-4">
               <div>
                 <label htmlFor="settings-provider" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
-                  LLM Provider
+                  {t("LLM Provider")}
                 </label>
                 <select
                   id="settings-provider"
@@ -470,7 +481,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                 <div>
                   <label htmlFor="settings-quick-model" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
-                    Quick-Think Model
+                    {t("Quick-Think Model")}
                   </label>
                   <select
                     id="settings-quick-model"
@@ -481,14 +492,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                   >
                     {modelChoices.quick.map(([label, id]) => (
                       <option key={id} value={id}>
-                        {label} ({id})
+                        {t(label)} ({id})
                       </option>
                     ))}
                   </select>
                   {quickModel === 'custom' && (
                     <input
                       type="text"
-                      placeholder="Enter custom quick model ID"
+                      placeholder={t("Enter custom quick model ID")}
                       onChange={(e) => setQuickModel(e.target.value)}
                       className="mt-2 w-full px-3 py-1.5 border border-rule font-grotesk text-xs bg-paper"
                     />
@@ -497,7 +508,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
 
                 <div>
                   <label htmlFor="settings-deep-model" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
-                    Deep-Think Model
+                    {t("Deep-Think Model")}
                   </label>
                   <select
                     id="settings-deep-model"
@@ -508,14 +519,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                   >
                     {modelChoices.deep.map(([label, id]) => (
                       <option key={id} value={id}>
-                        {label} ({id})
+                        {t(label)} ({id})
                       </option>
                     ))}
                   </select>
                   {deepModel === 'custom' && (
                     <input
                       type="text"
-                      placeholder="Enter custom deep model ID"
+                      placeholder={t("Enter custom deep model ID")}
                       onChange={(e) => setDeepModel(e.target.value)}
                       className="mt-2 w-full px-3 py-1.5 border border-rule font-grotesk text-xs bg-paper"
                     />
@@ -528,14 +539,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
           {/* Section 3: Credentials for Selected Provider */}
           <section className="border-b border-rule py-1">
             <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink mb-2 pb-2 border-b border-rule flex justify-between items-center">
-              <span>3. Credentials & Keys ({provider})</span>
-              <span className="text-[11px] font-normal lowercase text-mut">Saved to ~/.tradingagents/.env</span>
+              <span>{t('3. Credentials & Keys ({provider})', { provider })}</span>
+              <span className="text-[11px] font-normal lowercase text-mut">{t("Saved to ~/.tradingagents/.env")}</span>
             </h2>
 
             {providerFields.length === 0 ? (
-              <p className="text-xs text-mut py-3">No credentials required for this provider.</p>
+              <p className="text-xs text-mut py-3">{t("No credentials required for this provider.")}</p>
             ) : (
-              <div className="space-y-4 mt-4">
+              <div className="space-y-3 mt-2">
                 {providerFields.map((field) => {
                   const hintInfo = credentialHints[field.env_name];
                   const isConfigured = hintInfo?.is_set;
@@ -543,13 +554,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                   const currentValue = credentialValues[field.env_name] || '';
 
                   return (
-                    <div key={field.env_name} className="p-4 border border-rule bg-paper">
+                    <div key={field.env_name} className="p-3 border border-rule bg-paper">
                       <div className="flex justify-between items-center mb-1.5">
                         <label
                           htmlFor={`cred-${field.env_name}`}
                           className="text-xs font-bold uppercase tracking-wider text-ink"
                         >
-                          {field.label}
+                          {t(field.label)}
                           {field.is_required && <span className="text-sell ml-1">*</span>}
                         </label>
                         <span
@@ -560,7 +571,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                           }`}
                           data-testid={`cred-status-${field.env_name}`}
                         >
-                          {isConfigured ? `Configured (${hintInfo.hint})` : 'Not Configured'}
+                          {isConfigured ? t('Configured ({hint})', { hint: hintInfo.hint ?? '' }) : t("Not Configured")}
                         </span>
                       </div>
 
@@ -570,7 +581,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                           data-testid={`cred-input-${field.env_name}`}
                           type={isRevealed ? 'text' : 'password'}
                           value={currentValue}
-                          placeholder={field.placeholder}
+                          placeholder={field.placeholder && t(field.placeholder)}
                           onChange={(e) =>
                             setCredentialValues((prev) => ({
                               ...prev,
@@ -589,13 +600,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                           }
                           className="absolute right-2 px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-mut hover:text-ink bg-paper border border-rule cursor-pointer"
                         >
-                          {isRevealed ? 'Hide' : 'Show'}
+                          {isRevealed ? t("Hide") : t("Show")}
                         </button>
                       </div>
                       <p className="text-[11px] text-mut mt-1.5" data-testid={`cred-hint-${field.env_name}`}>
                         {isConfigured
-                          ? `已保存 ${hintInfo.hint} — 留空则保持不变，填入新值则覆盖`
-                          : '尚未配置 — 在此粘贴 API key'}
+                          ? t('Saved as {hint}. Leave blank to keep it, or enter a new value.', { hint: hintInfo.hint ?? '' })
+                          : t('Not configured. Paste the API key here.')}
                       </p>
                     </div>
                   );
@@ -607,7 +618,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
           {/* Section 4: Advanced Settings & Data Vendors */}
           <section className="border-b border-rule py-1">
             <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink mb-1 pb-1 border-b border-ink">
-              4. Advanced Settings & Data Vendors
+              {t("4. Advanced Settings & Data Vendors")}
             </h2>
 
             <div className="space-y-4">
@@ -618,13 +629,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                   onChange={(e) => setCheckpointEnabled(e.target.checked)}
                   className="accent-ink"
                 />
-                <span className="font-semibold text-ink">Enable Graph Checkpoints</span>
+                <span className="font-semibold text-ink">{t("Enable Graph Checkpoints")}</span>
               </label>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                 <div>
                   <label htmlFor="settings-temp" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
-                    Temperature (Optional)
+                    {t("Temperature (Optional)")}
                   </label>
                   <input
                     id="settings-temp"
@@ -641,7 +652,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
 
                 <div>
                   <label htmlFor="settings-retries" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
-                    LLM Max Retries (Optional)
+                    {t("LLM Max Retries (Optional)")}
                   </label>
                   <input
                     id="settings-retries"
@@ -658,13 +669,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
 
               <div className="pt-3 border-t border-rule">
                 <span className="block text-xs font-bold uppercase tracking-wider text-faint mb-2">
-                  Data Vendor Sources
+                  {t("Data Vendor Sources")}
                 </span>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                   {Object.entries(dataVendors).map(([vendorKey, vendorVal]) => (
                     <div key={vendorKey}>
                       <label htmlFor={`vendor-${vendorKey}`} className="block text-[11px] font-semibold text-mut uppercase mb-1">
-                        {vendorKey.replace(/_/g, ' ')}
+                        {t(vendorKey.replace(/_/g, ' '))}
                       </label>
                       <input
                         id={`vendor-${vendorKey}`}
@@ -692,14 +703,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
             and the body only ever has to fit the configuration itself. */}
         <footer className="flex-none border-t border-ink px-6 py-3 flex items-center gap-3">
           <span className="font-mono text-[11px] text-mut" data-testid="settings-dirty">
-            {isSaving ? 'saving…' : 'writes ~/.tradingagents/ui_preferences.json'}
+            {isSaving ? t("saving…") : t("writes ~/.tradingagents/ui_preferences.json")}
           </span>
           <button
             type="button"
             onClick={close}
             className="ml-auto px-4 py-2 text-[11px] font-semibold uppercase tracking-wider border border-ink bg-transparent text-ink hover:bg-page cursor-pointer transition-colors"
           >
-            Discard
+            {t("Discard")}
           </button>
           <button
             type="submit"
@@ -708,7 +719,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
             className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider bg-ink text-paper border border-ink hover:bg-transparent hover:text-ink cursor-pointer disabled:opacity-50 transition-colors"
             data-testid="settings-save-button"
           >
-            {isSaving ? 'Saving…' : 'Save preferences'}
+            {isSaving ? t("Saving…") : t("Save preferences")}
           </button>
         </footer>
       </aside>

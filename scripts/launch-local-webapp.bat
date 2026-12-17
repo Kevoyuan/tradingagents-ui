@@ -1,5 +1,6 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
+set "PYTHONPATH="
 
 set "PROJECT_DIR=%~dp0.."
 set "PORT=%TRADINGAGENTS_UI_PORT%"
@@ -8,7 +9,7 @@ set "PYTHON_VERSION=%TRADINGAGENTS_UI_PYTHON_VERSION%"
 if "%PYTHON_VERSION%"=="" set "PYTHON_VERSION=3.11"
 set "URL=http://localhost:%PORT%"
 set "LOG_DIR=%LOCALAPPDATA%\TradingAgents UI\Logs"
-set "LOG_FILE=%LOG_DIR%\streamlit.log"
+set "LOG_FILE=%LOG_DIR%\server.log"
 
 if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
 
@@ -21,14 +22,14 @@ if errorlevel 1 (
   set "VENV_PYTHON=%PROJECT_DIR%\.venv\Scripts\python.exe"
 
   if exist "!VENV_PYTHON!" (
-    "!VENV_PYTHON!" -c "import streamlit" >nul 2>nul
+    "!VENV_PYTHON!" -I -c "from importlib.metadata import distribution; distribution('tradingagents-ui'); import fastapi, uvicorn" >nul 2>nul
     if not errorlevel 1 set "PYTHON_CMD=!VENV_PYTHON!"
   )
 
   if "!PYTHON_CMD!"=="" (
     where python >nul 2>nul
     if not errorlevel 1 (
-      python -c "import streamlit" >nul 2>nul
+      python -I -c "from importlib.metadata import distribution; distribution('tradingagents-ui'); import fastapi, uvicorn" >nul 2>nul
       if not errorlevel 1 set "PYTHON_CMD=python"
     )
   )
@@ -44,7 +45,7 @@ if errorlevel 1 (
 
     > "%LOG_FILE%" echo Bootstrapping Python environment with uv.
     if "!UV_CMD!"=="" (
-      >> "%LOG_FILE%" echo No Python interpreter with Streamlit was found, and uv is not installed.
+      >> "%LOG_FILE%" echo No installed TradingAgents UI Python environment was found, and uv is not installed.
       >> "%LOG_FILE%" echo Install uv, then launch again:
       >> "%LOG_FILE%" echo   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 ^| iex"
       popd
@@ -66,13 +67,30 @@ if errorlevel 1 (
       popd
       exit /b 1
     )
-    "!VENV_PYTHON!" -c "import streamlit" >nul 2>nul
+    "!VENV_PYTHON!" -I -c "from importlib.metadata import distribution; distribution('tradingagents-ui'); import fastapi, uvicorn" >nul 2>nul
     if errorlevel 1 (
-      >> "%LOG_FILE%" echo Bootstrapped environment still cannot import Streamlit.
+      >> "%LOG_FILE%" echo Bootstrapped environment does not contain TradingAgents UI and FastAPI.
       popd
       exit /b 1
     )
     set "PYTHON_CMD=!VENV_PYTHON!"
+  )
+
+  if not exist "%PROJECT_DIR%\trade_ui\static\index.html" (
+    pushd "%PROJECT_DIR%\frontend"
+    call npm ci --no-audit --no-fund >> "%LOG_FILE%" 2>&1
+    if errorlevel 1 (
+      popd
+      popd
+      exit /b 1
+    )
+    call npm run build >> "%LOG_FILE%" 2>&1
+    if errorlevel 1 (
+      popd
+      popd
+      exit /b 1
+    )
+    popd
   )
 
   start "TradingAgents UI Server" /min cmd /c ""!PYTHON_CMD!" -m trade_ui.cli --port %PORT% >> ""%LOG_FILE%"" 2>&1"
@@ -81,10 +99,12 @@ if errorlevel 1 (
 
 for /l %%i in (1,1,60) do (
   powershell -NoProfile -Command ^
-    "try { $r=Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 '%URL%/_stcore/health'; if ($r.Content -match 'ok') { exit 0 } } catch {}; exit 1" >nul 2>nul
+    "try { $r=Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 '%URL%/health'; if ((ConvertFrom-Json -InputObject $r.Content).status -eq 'ok' -and ($r.Headers['X-TradingAgents-UI'] -eq '1' -or (Invoke-RestMethod -TimeoutSec 1 '%URL%/api/engines').PSObject.Properties.Name -contains 'research_v1')) { exit 0 } } catch {}; exit 1" >nul 2>nul
   if not errorlevel 1 goto open_app
   timeout /t 1 /nobreak >nul
 )
+>> "%LOG_FILE%" echo TradingAgents UI did not return a valid health response.
+exit /b 1
 
 :open_app
 start "" "%URL%"

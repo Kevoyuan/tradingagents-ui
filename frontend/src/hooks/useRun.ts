@@ -1,3 +1,4 @@
+import { localToday } from '../lib/dates';
 import { useCallback, useEffect, useState } from 'react';
 import { RunHeader, RunStatus, Verdict } from '../types';
 
@@ -104,7 +105,7 @@ export function useRun(initialRunId?: string | null) {
           engine: params.engine,
           question: params.question,
           parent_run_id: params.parentRunId,
-          trade_date: params.tradeDate || new Date().toISOString().split('T')[0],
+          trade_date: params.tradeDate || localToday(),
           use_stub: params.useStub !== undefined ? params.useStub : false,
           step_delay: params.stepDelay !== undefined ? params.stepDelay : 0.0,
           provider: params.provider,

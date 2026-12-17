@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React, { useState } from 'react';
 import { ToolEvidenceItem } from '../types';
 
@@ -6,6 +7,7 @@ interface ToolEvidenceProps {
 }
 
 export const ToolEvidence: React.FC<ToolEvidenceProps> = ({ evidence }) => {
+  const { t } = useLocale();
   const [expanded, setExpanded] = useState<boolean>(false);
   const [fullContent, setFullContent] = useState<string | null>(null);
   const [isLoadingFull, setIsLoadingFull] = useState<boolean>(false);
@@ -95,14 +97,14 @@ export const ToolEvidence: React.FC<ToolEvidenceProps> = ({ evidence }) => {
       {/* IO description list */}
       <dl className="grid grid-cols-[50px_1fr] gap-x-4 gap-y-1.5 text-xs my-0">
         <dt className="text-xs font-bold tracking-[0.12em] uppercase text-faint pt-0.5">
-          args
+          {t("args")}
         </dt>
         <dd className="font-mono text-[12.5px] leading-relaxed text-ink-2 break-all m-0">
           {argsFormatted}
         </dd>
 
         <dt className="text-xs font-bold tracking-[0.12em] uppercase text-faint pt-0.5">
-          result
+          {t("result")}
         </dt>
         <dd className="font-mono text-[12.5px] leading-relaxed text-ink-2 break-all m-0">
           <pre className="font-mono text-[12.5px] leading-relaxed text-ink-2 whitespace-pre-wrap break-all m-0">
@@ -113,7 +115,7 @@ export const ToolEvidence: React.FC<ToolEvidenceProps> = ({ evidence }) => {
 
       {evidence.truncated && (
         <p className="mt-2 text-xs text-faint">
-          {isLoadingFull ? 'Loading full result…' : 'Showing the preview; the full result loads on expand.'}
+          {isLoadingFull ? t("Loading full result…") : t("Showing the preview; the full result loads on expand.")}
         </p>
       )}
       </div>

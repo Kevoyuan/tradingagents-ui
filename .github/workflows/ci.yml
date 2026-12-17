@@ -73,3 +73,18 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium --only-shell
           npx playwright test
+
+  mac-launcher:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.x"
+          cache: false
+      - name: Build and verify the macOS launcher
+        run: |
+          for script in scripts/{launch-local-webapp,python-env,local-server}.sh; do bash -n "$script"; done
+          bash scripts/install-macos-app.sh
+          test -x "TradingAgents UI.app/Contents/MacOS/TradingAgents UI"
+          codesign --verify --deep --strict "TradingAgents UI.app"

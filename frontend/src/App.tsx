@@ -1,5 +1,8 @@
+import { useLocale } from './lib/locale';
+import { localToday } from './lib/dates';
+import { DesktopSetupForm, DesktopWelcome } from './components/DesktopSetup';
 import React, { useEffect, useMemo, useState } from 'react';
-import { IconRail } from './components/IconRail';
+import { TopNavigation } from './components/TopNavigation';
 import { Masthead } from './components/Masthead';
 import { VerdictBand } from './components/VerdictBand';
 import { StageRail } from './components/StageRail';
@@ -15,6 +18,8 @@ import { useRunEvents } from './hooks/useRunEvents';
 import { AgentInfo, AgentStatus, StageInfo, TeamName, Verdict } from './types';
 
 // Default initial roster of 12 agents
+type EngineAvailability = { research_v1: boolean; legacy: boolean; research_auto_update?: boolean; desktop_setup?: boolean };
+
 const INITIAL_ROSTER: { slug: string; name: string; team: TeamName }[] = [
   { slug: 'market', name: 'Market Analyst', team: 'analyst' },
   { slug: 'social', name: 'Social Analyst', team: 'analyst' },
@@ -31,6 +36,7 @@ const INITIAL_ROSTER: { slug: string; name: string; team: TeamName }[] = [
 ];
 
 export const App: React.FC = () => {
+  const { t } = useLocale();
   const [currentPath, setCurrentPath] = useState<string>(() => window.location.pathname);
 
   useEffect(() => {
@@ -56,7 +62,7 @@ export const App: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     return params.has('runId') || params.has('run');
   });
-  const [engines, setEngines] = useState<{ research_v1: boolean; legacy: boolean } | null>(null);
+  const [engines, setEngines] = useState<EngineAvailability | null>(null);
   const [availabilityError, setAvailabilityError] = useState(false);
   const [cancellingRunId, setCancellingRunId] = useState<string | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -64,14 +70,28 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const abort = new AbortController();
-    fetch('/api/engines', { signal: abort.signal })
-      .then(async (res) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = async (retries: number) => {
+      try {
+        const res = await fetch('/api/engines', { signal: abort.signal });
         if (!res.ok) throw new Error('Engine check failed');
-        const status = await res.json();
-        if (!abort.signal.aborted) setEngines(status);
-      })
-      .catch(() => { if (!abort.signal.aborted) setAvailabilityError(true); });
-    return () => abort.abort();
+        const status = await res.json() as EngineAvailability;
+        if (abort.signal.aborted) return;
+        setEngines(status);
+        setAvailabilityError(false);
+        // A first managed install happens off the startup path.
+        if (status.research_auto_update && !status.research_v1 && retries > 0) {
+          timer = setTimeout(() => { void refresh(retries - 1); }, 3000);
+        }
+      } catch {
+        if (!abort.signal.aborted) setAvailabilityError(true);
+      }
+    };
+    void refresh(60);
+    return () => {
+      abort.abort();
+      if (timer !== undefined) clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -341,9 +361,8 @@ export const App: React.FC = () => {
   const isReportsIndex = currentPath === '/reports' || currentPath === '/reports/';
   const isSettings = currentPath === '/settings' || currentPath.startsWith('/settings');
 
-  // The gear toggles: pressing it while Settings is already open closes it,
-  // rather than being a no-op because it navigates to the path you are on.
-  const navigateFromRail = (to: string) => {
+  // The Settings link toggles the drawer without a page reload.
+  const navigateFromNav = (to: string) => {
     if (to === '/' && !isRunActive) setClassicMonitor(false);
     if (to === '/settings' && isSettings) {
       navigate('/');
@@ -353,13 +372,12 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="grid grid-cols-[56px_minmax(0,1fr)] min-h-screen bg-page font-grotesk antialiased">
-      {/* 56px icon rail */}
-      <IconRail currentPath={currentPath} onNavigate={navigateFromRail} />
+    <div className="app-shell min-h-screen bg-page font-grotesk antialiased">
+      <TopNavigation currentPath={currentPath} onNavigate={navigateFromNav} />
 
       {/* Screen container */}
       {reportMatch ? (
-        <div className="bg-paper min-h-screen flex flex-col">
+        <div className="bg-paper min-h-[calc(100dvh-var(--app-nav-height))] flex flex-col">
           <ReportDetailScreen
             ticker={decodeURIComponent(reportMatch[1])}
             date={decodeURIComponent(reportMatch[2])}
@@ -367,18 +385,27 @@ export const App: React.FC = () => {
           />
         </div>
       ) : isReportsIndex ? (
-        <div className="bg-paper min-h-screen flex flex-col">
+        <div className="bg-paper min-h-[calc(100dvh-var(--app-nav-height))] flex flex-col">
           {/* Refetch when the run the user is watching finishes, so a report
               written by that run appears without navigating away and back. */}
           <ReportsIndexScreen onNavigate={navigate} refreshKey={`${runId ?? ''}:${header?.status ?? ''}`} />
         </div>
       ) : researchMatch || !showClassic ? (
-        <div className="bg-paper min-h-screen min-w-0 flex flex-col">
+        <div className="bg-paper min-h-[calc(100dvh-var(--app-nav-height))] min-w-0 flex flex-col">
           <ResearchScreen
             selectedId={researchMatch?.[1]}
             fullReport={Boolean(researchMatch?.[2])}
             available={engines?.research_v1 ?? null}
             availabilityError={availabilityError}
+            onboarding={engines?.desktop_setup && !engines.research_v1 && !researchMatch ? (
+              <DesktopWelcome busy={isLoading || isRunActive} onSaved={() => {
+                setEngines(previous => previous ? { ...previous, research_v1: true } : previous);
+              }} onDemo={async () => {
+                const result = await startRun({ ticker: 'AAPL', tradeDate: localToday(), useStub: true, engine: 'legacy' });
+                if (result.conflict) throw new Error('busy');
+                setClassicMonitor(true);
+              }} />
+            ) : undefined}
             header={isResearchV1 ? header : null}
             events={events}
             elapsed={elapsedFormatted}
@@ -398,7 +425,7 @@ export const App: React.FC = () => {
           />
         </div>
       ) : (
-        <div className="bg-paper min-h-screen flex flex-col">
+        <div className="bg-paper min-h-[calc(100dvh-var(--app-nav-height))] flex flex-col">
           {/* Masthead */}
           <Masthead
             header={header}
@@ -406,8 +433,6 @@ export const App: React.FC = () => {
             onStop={requestCancel}
             isCancelling={cancelling}
             onNewRun={() => setIsLauncherOpen(true)}
-            currentPath={currentPath}
-            onNavigate={navigate}
           />
 
           {cancelError && <p role="alert" className="px-10 py-2 text-sell">{cancelError}</p>}
@@ -444,7 +469,7 @@ export const App: React.FC = () => {
 
           {!isRunActive && (
             <button type="button" className="self-start px-10 py-3 text-sm underline"
-              onClick={() => navigateFromRail('/')}>Back to research</button>
+              onClick={() => navigateFromNav('/')}>{t("Back to research")}</button>
           )}
         </div>
       )}
@@ -462,7 +487,10 @@ export const App: React.FC = () => {
 
       {/* Settings opens as a modal drawer over whatever is behind it, so a
           running analysis stays mounted and visible through the scrim. */}
-      {isSettings && <SettingsScreen onNavigate={navigate} onClose={() => navigate('/')} />}
+      {isSettings && <SettingsScreen onNavigate={navigate} onClose={() => navigate('/')}
+        desktopSetup={engines?.desktop_setup ? <DesktopSetupForm onSaved={() => {
+          setEngines(previous => previous ? { ...previous, research_v1: true } : previous);
+        }} /> : undefined} />}
     </div>
   );
 };
