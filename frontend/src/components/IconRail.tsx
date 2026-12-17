@@ -3,10 +3,11 @@ import React from 'react';
 
 interface IconRailProps {
   currentPath?: string;
+  researchStyle?: boolean;
   onNavigate?: (path: string) => void;
 }
 
-export const IconRail: React.FC<IconRailProps> = ({ currentPath = '/', onNavigate }) => {
+export const IconRail: React.FC<IconRailProps> = ({ currentPath = '/', onNavigate, researchStyle = false }) => {
   const { t } = useLocale();
   const isSettings = currentPath === '/settings' || currentPath.startsWith('/settings');
   const isReports = !isSettings && currentPath.startsWith('/reports');
@@ -14,7 +15,7 @@ export const IconRail: React.FC<IconRailProps> = ({ currentPath = '/', onNavigat
 
   return (
     <nav
-      className="sticky top-0 h-screen w-14 bg-ink flex flex-col items-center py-4 gap-1 z-40 select-none"
+      className={'sticky top-0 h-screen w-14 bg-ink flex flex-col items-center py-4 gap-1 z-40 select-none' + (researchStyle ? ' desk-rail' : '')}
       aria-label={t("Sidebar Navigation")}
     >
       {/* Brand mark */}

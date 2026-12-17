@@ -191,3 +191,30 @@ test('releases the composer when a different tab’s run ends while viewing an a
   await expect(page.getByText('Archived evidence.')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Research question' })).toHaveValue('Another question');
 });
+
+test('keeps the selected research, its evidence, and a fresh composer accessible at desktop and mobile widths', async ({ page }) => {
+  const prior = { ...active, run_id: 'earlier-run', status: 'completed',
+    config: { engine: 'research-v1', question: 'What did the filing say?' } };
+  await page.route(/\/api\/runs$/, route => route.fulfill({ json: [prior] }));
+  await page.route('**/api/runs/earlier-run', route => route.fulfill({ json: prior }));
+  await page.route('**/api/runs/earlier-run/report', route => route.fulfill({ json: {
+    run_id: prior.run_id, complete: true, markdown: 'Answer text.\n\n## Sources\n\n- Filing',
+  } }));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/research/earlier-run');
+  const history = page.getByRole('complementary', { name: 'Research history' });
+  await expect(history.getByRole('link', { name: /what did the filing say/i })).toHaveAttribute('aria-current', 'page');
+  const answer = page.getByRole('article', { name: 'Research answer' });
+  const evidence = page.getByRole('region', { name: 'Sources' });
+  await expect(evidence.getByText('Filing')).toBeVisible();
+  expect((await evidence.boundingBox())!.x).toBeGreaterThan((await answer.boundingBox())!.x + (await answer.boundingBox())!.width);
+  await history.getByRole('button', { name: 'New research' }).click();
+  await expect(page.getByRole('textbox', { name: 'Research question' })).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  await expect(history).toBeVisible();
+  await page.getByRole('button', { name: 'Hide history' }).click();
+  await page.getByRole('link', { name: 'Check evidence' }).click();
+  await expect(evidence).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

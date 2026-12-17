@@ -357,7 +357,8 @@ export const App: React.FC = () => {
   return (
     <div className="grid grid-cols-[56px_minmax(0,1fr)] min-h-screen bg-page font-grotesk antialiased">
       {/* 56px icon rail */}
-      <IconRail currentPath={currentPath} onNavigate={navigateFromRail} />
+      <IconRail currentPath={currentPath} onNavigate={navigateFromRail}
+        researchStyle={Boolean(researchMatch || (!reportMatch && !isReportsIndex && !showClassic))} />
 
       {/* Screen container */}
       {reportMatch ? (
