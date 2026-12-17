@@ -61,9 +61,9 @@ Double-click `scripts\launch-local-webapp.bat`. The launcher creates the local e
 
 1. Set up the [v1 CLI and provider](#tradingagents-v1-research-recommended).
 2. On the **Research desk**, enter a ticker and a question, or click an example to start writing one. The cutoff date is optional.
-3. Click **Start research**. Follow progress, cancel if needed, and read the answer and source list before downloading Markdown or opening the archived report.
+3. Click **Start research**. Follow progress, cancel if needed, and read the answer and sources. Use searchable **Research history** to reopen an exact run, including multiple questions for the same ticker and cutoff. **Rerun** pre-fills the original question without prior context; **Follow up** uses the selected completed report as bounded reference context. Download Markdown from the full report.
 
-**Classic mode** contains the optional Python analyst workflow and a demo with mock data. Configure its provider, models and preferences in **Settings**. Reports from either engine remain under **Reports**.
+**Classic mode** contains the optional Python analyst workflow and a demo with mock data. Configure its provider, models and preferences in **Settings**. Reports from either engine remain under **Reports**. The Classic reader still renders the original chart, report sections, and themed HTML export.
 
 ## Screenshots
 

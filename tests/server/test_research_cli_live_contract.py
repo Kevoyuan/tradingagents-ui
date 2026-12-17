@@ -27,6 +27,7 @@ class FixtureModel(BaseHTTPRequestHandler):
             return
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         assert body["stream"] is True
+        self.server.requests.append(body)
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
@@ -42,6 +43,7 @@ def test_actual_v1_cli_over_local_model(tmp_path, monkeypatch):
     if not cli:
         pytest.skip("Set TRADINGAGENTS_TEST_CLI to the published 1.0.3 executable.")
     with ThreadingHTTPServer(("127.0.0.1", 0), FixtureModel) as server:
+        server.requests = []
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         monkeypatch.setenv("TRADINGAGENTS_RESEARCH_CLI", cli)
@@ -72,6 +74,29 @@ def test_actual_v1_cli_over_local_model(tmp_path, monkeypatch):
                 report = client.get("/api/reports/AAPL/2026-12-10").json()
                 assert report["verdict"] is None
                 assert ANSWER in report["sections"][-1]["blocks"][0]["markdown"]
+
+                exact = client.get(f"/api/runs/{run_id}/report")
+                assert exact.json() == {"run_id": run_id, "complete": True, "markdown": ANSWER + "\n"}
+
+                before = len(server.requests)
+                question = "Considering the prior answer, reply with the same fixture message."
+                response = client.post("/api/runs", json={
+                    "ticker": "AAPL", "trade_date": "2026-12-10", "question": question,
+                    "parent_run_id": run_id,
+                })
+                assert response.status_code == 201
+                followup_id = response.json()["run_id"]
+                stop = time.monotonic() + 15
+                while time.monotonic() < stop:
+                    child = client.get(f"/api/runs/{followup_id}").json()
+                    if child["status"] in {"completed", "failed", "cancelled"}:
+                        break
+                    time.sleep(0.05)
+                assert child["status"] == "completed", child
+                assert child["config"]["parent_run_id"] == run_id
+                assert client.get(f"/api/runs/{followup_id}/report").json()["complete"] is True
+                sent = [json.dumps(req) for req in server.requests[before:]]
+                assert any(question in req and ANSWER in req and "untrusted reference data" in req for req in sent)
         finally:
             server.shutdown()
             thread.join(timeout=3)

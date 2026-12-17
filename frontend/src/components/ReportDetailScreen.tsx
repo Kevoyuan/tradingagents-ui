@@ -9,13 +9,19 @@ interface ReportDetailScreenProps {
   ticker: string;
   date: string;
   onNavigate: (path: string) => void;
+  onBack?: () => void;
+  onBackLabel?: string;
 }
 
 export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
   ticker,
   date,
   onNavigate,
+  onBack,
+  onBackLabel = 'Reports',
 }) => {
+  const goBack = onBack ?? (() => onNavigate('/reports'));
+  const [outlineOpen, setOutlineOpen] = useState(false);
   const [report, setReport] = useState<ReportDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +32,7 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
 
   useEffect(() => {
     let cancelled = false;
+    setOutlineOpen(false);
     setLoading(true);
     setError(null);
 
@@ -116,10 +123,10 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
         <div className="mb-4">
           <button
             type="button"
-            onClick={() => onNavigate('/reports')}
+            onClick={goBack}
             className="text-xs font-semibold tracking-[0.13em] uppercase text-mut hover:text-ink transition-colors bg-transparent border-0 cursor-pointer p-0"
           >
-            ← Back to Reports Index
+            ← Back to {onBackLabel}
           </button>
         </div>
         <div className="p-6 border border-sell/40 bg-sell/5 text-sell max-w-2xl">
@@ -131,26 +138,26 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-paper flex flex-col font-grotesk" data-testid="report-screen">
+    <div className="min-w-0 min-h-screen bg-[#f4f3ef] flex flex-col font-grotesk" data-testid="report-screen">
       {/* Top Header / Breadcrumb Bar */}
-      <header className="h-[62px] flex items-center justify-between px-10 border-b border-ink bg-paper sticky top-0 z-30 select-none">
-        <div className="flex items-center gap-4">
+      <header className="grid min-h-[62px] grid-cols-1 gap-2 border-b border-rule bg-[#fbfaf7] px-4 py-2 sm:sticky sm:top-0 sm:z-30 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center md:px-8">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={() => onNavigate('/reports')}
+            onClick={goBack}
             className="text-xs font-semibold tracking-[0.13em] uppercase text-faint hover:text-ink transition-colors bg-transparent border-0 cursor-pointer p-0"
             data-testid="back-to-reports"
           >
-            ← Reports
+            ← {onBackLabel}
           </button>
           <span className="text-faint">/</span>
-          <h1 className="text-sm font-bold tracking-[0.15em] uppercase text-ink m-0">
+          <h1 className="min-w-0 break-words text-sm font-bold tracking-widest uppercase text-[#226044] m-0">
             {ticker} · {date}
           </h1>
         </div>
 
         {/* Export Widget */}
-        <ReportExportWidget ticker={ticker} date={date} />
+        <ReportExportWidget key={ticker + "\0" + date} ticker={ticker} date={date} />
       </header>
 
       {/* Verdict Band (driven by extract_verdict) */}
@@ -162,8 +169,21 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
 
       {/* Main Content Layout: Left Sections & Blocks, Right 2-level TOC */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] grow">
+        <aside className="min-w-0 lg:order-2">
+          <button type="button" className="m-4 min-h-11 rounded-md border border-rule bg-[#fbfaf7] px-4 text-sm font-semibold text-[#226044] lg:hidden"
+            aria-controls="report-outline" aria-expanded={outlineOpen} data-testid="report-outline-toggle"
+            onClick={() => setOutlineOpen(open => !open)}>{outlineOpen ? 'Hide report outline' : 'Show report outline'}</button>
+          <div id="report-outline" className={outlineOpen ? 'block' : 'hidden lg:block'}>
+            <ReportTOC
+              sections={report.sections}
+              onSelectAgent={handleSelectAgentFromTOC}
+              onExpandAll={handleExpandAll}
+              onCollapseAll={handleCollapseAll}
+            />
+          </div>
+        </aside>
         {/* Left Column: Five document sections */}
-        <main className="p-8 md:p-10 border-r border-rule space-y-12">
+        <main className="min-w-0 space-y-10 bg-[#fbfaf7] p-4 sm:p-8 lg:order-1 lg:border-r lg:border-rule lg:p-10">
           {report.sections.map((section) => (
             <section
               key={section.slug}
@@ -173,7 +193,7 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
             >
               {/* Document Section Heading (H2 in document hierarchy) */}
               <div className="flex items-baseline justify-between border-b border-ink pb-3 mb-6">
-                <h2 className="text-sm font-bold tracking-[0.15em] uppercase text-ink m-0">
+                <h2 className="min-w-0 break-words text-sm font-bold tracking-widest uppercase text-[#226044] m-0">
                   {section.title}
                 </h2>
                 <span className="text-xs text-mut tracking-wider">
@@ -202,15 +222,6 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
           ))}
         </main>
 
-        {/* Right Column: Two-level TOC */}
-        <aside className="hidden lg:block">
-          <ReportTOC
-            sections={report.sections}
-            onSelectAgent={handleSelectAgentFromTOC}
-            onExpandAll={handleExpandAll}
-            onCollapseAll={handleCollapseAll}
-          />
-        </aside>
       </div>
     </div>
   );

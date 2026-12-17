@@ -8,7 +8,7 @@ from ipaddress import ip_address
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import HTMLResponse, PlainTextResponse, StreamingResponse
 
 from trade_ui.report_index import (
@@ -18,7 +18,7 @@ from trade_ui.report_index import (
     load_report_sections,
 )
 from trade_ui.server.export import export_manager, resolve_report_dir
-from trade_ui.server.models import RunConfig, RunHeader
+from trade_ui.server.models import RunConfig, RunHeader, RunReport
 from trade_ui.server.registry import (
     ResearchUnavailableError,
     RunConflictError,
@@ -48,6 +48,12 @@ def _is_local(request: Request) -> bool:
         return False
 
 
+def _run_for_client(run: RunHeader, request: Request) -> RunHeader:
+    if _is_local(request) or "parent_run_id" not in run.config:
+        return run
+    return run.model_copy(update={"config": {k: v for k, v in run.config.items() if k != "parent_run_id"}})
+
+
 @router.get("/engines")
 def available_engines(request: Request) -> dict[str, bool]:
     """Describe the opt-in v1 engine without exposing local paths or credentials."""
@@ -63,7 +69,7 @@ def create_run(config: RunConfig, request: Request) -> dict[str, Any]:
     research = config.engine == "research-v1" or (
         config.engine is None and registry.research_available and not config.use_stub
     )
-    if research and not _is_local(request):
+    if (research or config.parent_run_id is not None) and not _is_local(request):
         raise HTTPException(status_code=403, detail="TradingAgents v1 runs are available only from localhost.")
     try:
         header = registry.start_run(config)
@@ -89,7 +95,7 @@ def create_run(config: RunConfig, request: Request) -> dict[str, Any]:
 def list_runs(request: Request) -> list[RunHeader]:
     """List run history index from ~/.tradingagents/runs/."""
     registry = get_registry(request)
-    return registry.list_runs()
+    return [_run_for_client(run, request) for run in registry.list_runs()]
 
 
 @router.get("/runs/{run_id}")
@@ -99,7 +105,19 @@ def get_run(run_id: str, request: Request) -> RunHeader:
     run = registry.get_run(run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Run {run_id} not found")
-    return run
+    return _run_for_client(run, request)
+
+
+@router.get("/runs/{run_id}/report")
+def get_run_report(run_id: str, request: Request, response: Response) -> RunReport:
+    """Get one research run's own archived Markdown, independent of the legacy report index."""
+    if not _is_local(request):
+        raise HTTPException(status_code=403, detail="TradingAgents v1 run reports are available only from localhost.")
+    report = get_registry(request).get_run_report(run_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Research report not found.")
+    response.headers["Cache-Control"] = "no-store"
+    return report
 
 
 @router.post("/runs/{run_id}/cancel")
@@ -138,8 +156,15 @@ async def stream_events(
         and registry.active_run.is_active()
     )
 
+    local = _is_local(request)
+
     async def sse_generator() -> AsyncIterator[str]:
         async for event in event_bus.subscribe(after=after, is_active=is_active):
+            if not local and event.kind == "run_state":
+                config = event.payload.get("config")
+                if isinstance(config, dict) and "parent_run_id" in config:
+                    payload = dict(event.payload, config={k: v for k, v in config.items() if k != "parent_run_id"})
+                    event = event.model_copy(update={"payload": payload})
             event_data = event.model_dump_json()
             yield f"id: {event.seq}\nevent: message\ndata: {event_data}\n\n"
 

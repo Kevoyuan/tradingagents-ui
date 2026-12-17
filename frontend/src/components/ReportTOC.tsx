@@ -18,7 +18,7 @@ export const ReportTOC: React.FC<ReportTOCProps> = ({
 }) => {
   return (
     <nav
-      className="sticky top-16 p-5 border-l border-rule bg-page select-none text-ink flex flex-col gap-5 max-h-[calc(100vh-64px)] overflow-y-auto"
+      className="flex min-w-0 flex-col gap-5 border-y border-rule bg-[#fbfaf7] p-4 text-ink lg:sticky lg:top-16 lg:max-h-[calc(100vh-64px)] lg:overflow-y-auto lg:border-y-0 lg:p-5"
       data-testid="report-toc"
       aria-label="Report Table of Contents"
     >
@@ -61,7 +61,7 @@ export const ReportTOC: React.FC<ReportTOCProps> = ({
                 e.preventDefault();
                 const el = document.getElementById(`section-${sec.slug}`);
                 if (el) {
-                  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
                 }
               }}
               className="block text-xs font-bold tracking-[0.13em] uppercase text-ink hover:text-mut transition-colors no-underline"
@@ -87,7 +87,7 @@ export const ReportTOC: React.FC<ReportTOCProps> = ({
                         }
                         const el = document.getElementById(`block-${sec.slug}-${blk.slug}`);
                         if (el) {
-                          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
                         }
                       }}
                       className={`block text-[13px] py-0.5 leading-snug transition-colors no-underline ${
