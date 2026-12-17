@@ -17,13 +17,14 @@ const field = 'block w-full min-w-0 rounded-md border border-rule bg-white px-3 
 const input = 'mt-1 ' + field;
 const card = 'min-w-0 rounded-xl border border-rule bg-[var(--desk-paper)] p-4 sm:p-5';
 const draftKey = 'tradingagents:research-draft:v1';
-type Draft = { ticker: string; question: string; tradeDate: string; parent?: { id: string; question: string } };
-const emptyDraft: Draft = { ticker: '', question: '', tradeDate: '' };
+type Draft = { ticker: string; question: string; tradeDate: string | null; parent?: { id: string; question: string } };
+// A null cutoff follows the current local day; an explicit string (even empty) is kept.
+const emptyDraft: Draft = { ticker: '', question: '', tradeDate: null };
 
 function getDraft(): Draft {
   try {
     const saved = JSON.parse(sessionStorage.getItem(draftKey) || 'null');
-    if (saved && typeof saved.ticker === 'string' && typeof saved.question === 'string' && typeof saved.tradeDate === 'string') {
+    if (saved && typeof saved.ticker === 'string' && typeof saved.question === 'string' && (saved.tradeDate === null || typeof saved.tradeDate === 'string')) {
       return {
         ticker: saved.ticker, question: saved.question, tradeDate: saved.tradeDate,
         parent: saved.parent && typeof saved.parent.id === 'string' && typeof saved.parent.question === 'string'
@@ -190,7 +191,7 @@ export function ResearchScreen({
     setError(null);
     try {
       await onStart({ ticker: draft.ticker.trim().toUpperCase(), question: draft.question.trim(),
-        tradeDate: draft.tradeDate || undefined, parentRunId: draft.parent?.id });
+        tradeDate: (draft.tradeDate ?? localToday()) || undefined, parentRunId: draft.parent?.id });
       setDraft(old => ({ ...old, question: '', parent: undefined }));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start research.');
@@ -347,7 +348,7 @@ export function ResearchScreen({
                   </label>
                   <div className="mt-1 flex items-stretch gap-2">
                     <input id="research-cutoff" className={field} type="date"
-                      value={draft.tradeDate} readOnly={Boolean(draft.parent)}
+                      value={draft.tradeDate ?? localToday()} readOnly={Boolean(draft.parent)}
                       onChange={e => setDraft(old => ({ ...old, tradeDate: e.target.value }))} />
                     <button className={outline + ' shrink-0'} type="button" disabled={Boolean(draft.parent)}
                       onClick={() => setDraft(old => ({ ...old, tradeDate: localToday() }))}>{t("Today")}</button>

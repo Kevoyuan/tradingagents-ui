@@ -10,6 +10,8 @@ test('fills the local calendar day without submitting and remembers the UI langu
     return route.fulfill({ json: [] });
   });
   await page.goto('/');
+  await expect(page.getByLabel(/Research cutoff/)).toHaveValue('2026-12-16');
+  await page.getByLabel(/Research cutoff/).fill('2026-12-10');
   await page.getByLabel('Ticker symbol', { exact: true }).fill('NVDA');
   await page.getByRole('textbox', { name: 'Research question' }).fill('Keep this draft');
   await page.getByRole('button', { name: 'Today', exact: true }).click();
