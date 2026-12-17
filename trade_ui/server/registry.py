@@ -288,6 +288,9 @@ class RunRegistry:
 
             def on_header_update(updated_header: RunHeader) -> None:
                 self._save_header(updated_header)
+                with self._lock:
+                    if self.active_run is not None and self.active_run.run_id == updated_header.run_id:
+                        self.active_run.header = updated_header
 
             use_stub = config.use_stub or self.settings.use_stub
             if config.engine == "research-v1":
