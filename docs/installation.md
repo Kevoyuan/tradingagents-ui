@@ -1,6 +1,22 @@
 # Installation
 
-## Try it without an API key
+## One-command quick start
+
+On macOS or glibc Linux (arm64 or x86_64), paste into Terminal:
+
+```bash
+(p="$(mktemp)" && trap 'rm -f -- "$p"' EXIT && curl -fsSL https://raw.githubusercontent.com/Kevoyuan/tradingagents-ui/main/scripts/quickstart.sh -o "$p" && bash "$p")
+```
+
+This downloads the source and verified Node/uv runtimes into
+`~/.cache/tradingagents-ui/quickstart` (or `$XDG_CACHE_HOME`), then opens a loopback
+URL. No system install or manual tool setup. On headless Linux it prints the URL.
+Run the same command to reopen. The app uses a pinned v1 engine; use the browser
+setup for hosted research keys or choose the no-key demo. macOS stores settings
+in Application Support; Linux uses `~/.local/share/tradingagents-ui` (or
+`$XDG_DATA_HOME`). For startup errors, check `server.log` there.
+
+## Source checkout (developer setup)
 
 Install Git, [uv](https://docs.astral.sh/uv/) and Node.js 22+ (with npm), then clone the repository. No Streamlit or TradingAgents CLI is needed for the demo.
 
@@ -30,7 +46,7 @@ Double-click `scripts\launch-local-webapp.bat` inside the checkout after install
 
 ## Enable real research
 
-Follow the provider and official TradingAgents v1 configuration in the [README](../README.md#enable-real-research). A model API key is needed for hosted models. To test a different configuration, stop the running UI first: reopening a launcher reuses its existing process and environment.
+Follow the provider and official TradingAgents v1 configuration in the [README](../README.md#enable-real-research-in-a-source-checkout). A model API key is needed for hosted models. To test a different configuration, stop the running UI first: reopening a launcher reuses its existing process and environment.
 
 After pulling changes to the frontend, run `bash scripts/build-frontend.sh` before restarting. The launcher avoids fetching dependencies and rebuilding existing assets on every start. Classic and Bedrock extras are installed separately; for example `uv pip install --python .venv/bin/python -e ".[bedrock]"`.
 

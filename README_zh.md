@@ -10,9 +10,17 @@
 
 ## 在本机运行
 
-**Apple 芯片 Mac：** 可用[独立桌面预览版](docs/installation.md#standalone-apple-silicon-mac-app-preview)，双击打开，不需要自行安装 Python 或 Node。
+### 一行启动（macOS / Linux）
 
-### 不用 Key，先试界面
+```bash
+(p="$(mktemp)" && trap 'rm -f -- "$p"' EXIT && curl -fsSL https://raw.githubusercontent.com/Kevoyuan/tradingagents-ui/main/scripts/quickstart.sh -o "$p" && bash "$p")
+```
+
+复制到终端。第一次会下载应用专用的运行环境并自动打开本机网页，不用登录 GitHub、不用 sudo，也不用先装 Git、Python 或 Node。点击 **试用模拟数据** 无需 Key；要做真实研究，再在界面里配置模型和 API Key。仅保存 Key 不会触发付费请求。
+
+想双击启动？可选 [Apple 芯片 Mac 独立预览版](docs/installation.md#standalone-apple-silicon-mac-app-preview)。Windows 和开发安装见[安装文档](docs/installation.md)。
+
+### 从源码安装（开发者）
 
 先装 Git、[uv](https://docs.astral.sh/uv/) 和 Node.js 22+（含 npm）。macOS 或 Linux：
 
@@ -24,7 +32,7 @@ cd tradingagents-ui
 
 打开 [localhost:8501](http://localhost:8501)，进入 **经典分析 → 模拟运行**。首次启动会准备 Python 和构建界面，以后直接复用。试用不需要 Streamlit、TradingAgents CLI 或 API Key。[macOS 双击启动与 Windows 安装](docs/installation.md)另有说明。
 
-### 开启真实研究
+### 源码安装：开启真实研究
 
 要运行真实研究，再安装固定版本的 CLI 并选模型。下面用 DeepSeek 举例：启动前在同一个终端导出 `DEEPSEEK_API_KEY`；需要 Tauric 数据时，再导出 `TAURIC_API_KEY`。
 
@@ -72,7 +80,7 @@ v1 输出的是带来源的研究报告，不会生成 Classic 的买卖判定�
 
 ## 模型服务商、存储和网络
 
-- **v1 研究：** CLI 路径、模型和服务商在启动服务的环境中配置，不从 Settings 读取。CLI 只接收对应模型服务商的 Key 和可选的 Tauric 数据 Key，不会读 Classic 的凭据文件或复用 TradingAgents 登录状态。兼容端点用 `openai-compatible/model-id` 和 `TRADINGAGENTS_RESEARCH_BASE_URL`；需要鉴权时设 `TRADINGAGENTS_MODEL_API_KEY`。
+- **v1 研究：** 一行启动和独立桌面版可在界面配置模型。源码运行时，CLI 路径、模型和服务商在启动环境中配置。CLI 只接收对应模型服务商的 Key 和可选的 Tauric 数据 Key，不会读 Classic 的凭据文件或复用 TradingAgents 登录状态。兼容端点用 `openai-compatible/model-id` 和 `TRADINGAGENTS_RESEARCH_BASE_URL`；需要鉴权时设 `TRADINGAGENTS_MODEL_API_KEY`。
 - **Classic：** 保存的服务商 Key 存在 `~/.tradingagents/.env`，在系统支持时仅当前用户可访问。报告默认放在 `~/.tradingagents/logs/`，运行记录默认放在 `~/.tradingagents/runs/`。界面在本机运行，不代表托管模型和数据请求可以离线。
 - **局域网：** `trade-ui` 默认只监听本机，可用 `trade-ui --port 9000` 改端口。[局域网模式](docs/lan-access.md) 只适合可信网络；发起 v1 运行及按次读取 v1 报告仍须从 localhost 访问。
 

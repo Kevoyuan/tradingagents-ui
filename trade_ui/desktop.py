@@ -37,7 +37,10 @@ class DesktopServer(uvicorn.Server):
 
 
 def main() -> None:
-    directory = Path.home() / "Library" / "Application Support" / "TradingAgents UI"
+    if sys.platform == "darwin":
+        directory = Path.home() / "Library" / "Application Support" / "TradingAgents UI"
+    else:
+        directory = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "tradingagents-ui"
     directory.mkdir(parents=True, mode=0o700, exist_ok=True)
     if sys.stdout is None or sys.stderr is None:
         log = (directory / "server.log").open("a", encoding="utf-8", buffering=1)

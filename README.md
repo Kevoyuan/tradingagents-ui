@@ -10,9 +10,17 @@ A local research desk for [TradingAgents](https://github.com/TauricResearch/Trad
 
 ## Run it locally
 
-**Apple Silicon Mac:** see the [standalone desktop preview](docs/installation.md#standalone-apple-silicon-mac-app-preview) for a double-click install without Python or Node.
+### One-command quick start (macOS / Linux)
 
-### Try the UI without an API key
+```bash
+(p="$(mktemp)" && trap 'rm -f -- "$p"' EXIT && curl -fsSL https://raw.githubusercontent.com/Kevoyuan/tradingagents-ui/main/scripts/quickstart.sh -o "$p" && bash "$p")
+```
+
+Paste this into Terminal. The first run downloads private copies of the runtimes and opens the local app in your browser. No GitHub login, sudo, Git, Python, or Node setup required. Choose **Try demo** without a key, or **Set up real research** to enter a supported provider, model, and key in the app. No paid request is made just by saving.
+
+Prefer double-click? See the [standalone Apple Silicon Mac preview](docs/installation.md#standalone-apple-silicon-mac-app-preview). Windows and developer options are in [Installation](docs/installation.md).
+
+### Developer setup from source
 
 Install Git, [uv](https://docs.astral.sh/uv/) and Node.js 22+ (includes npm). On macOS or Linux:
 
@@ -24,7 +32,7 @@ cd tradingagents-ui
 
 Open [localhost:8501](http://localhost:8501) and choose **Classic mode → Stub Run (Mock Data)**. First launch prepares the Python environment and builds the UI; later launches reuse them. No Streamlit, TradingAgents CLI, or API key is needed for the demo. For the [macOS double-click launcher or Windows](docs/installation.md), see the platform instructions.
 
-### Enable real research
+### Enable real research in a source checkout
 
 For real research, install the pinned CLI and choose a model. This example uses DeepSeek. Export `DEEPSEEK_API_KEY` in the same terminal before launching; optionally export `TAURIC_API_KEY` to enable Tauric data.
 
@@ -72,7 +80,7 @@ You can open existing reports without installing the legacy engine. The Classic 
 
 ## Providers, storage, and network access
 
-- **Research v1:** executable, model, and provider are configured in the server environment, not Settings. The CLI receives the chosen model provider's key and optionally the Tauric data key. It does not read the Classic credential file or reuse a TradingAgents login. For a compatible endpoint, use `openai-compatible/model-id` with `TRADINGAGENTS_RESEARCH_BASE_URL` and, if required, `TRADINGAGENTS_MODEL_API_KEY`.
+- **Research v1:** one-command and packaged launches let you configure a model in the UI. In a developer checkout, the executable, model and provider are configured in the server environment. The CLI receives the chosen model provider's key and optionally the Tauric data key. It does not read the Classic credential file or reuse a TradingAgents login. For a compatible endpoint, use `openai-compatible/model-id` with `TRADINGAGENTS_RESEARCH_BASE_URL` and, if required, `TRADINGAGENTS_MODEL_API_KEY`.
 - **Classic:** saved provider keys are stored in `~/.tradingagents/.env` with user-only permissions where supported. Reports default to `~/.tradingagents/logs/`; run metadata defaults to `~/.tradingagents/runs/`. Running locally does not make hosted model or data requests offline.
 - **Network:** `trade-ui` binds to localhost by default. Use `trade-ui --port 9000` to change the port. [LAN mode](docs/lan-access.md) is for trusted networks only; v1 run creation and exact-run report reading still require localhost.
 

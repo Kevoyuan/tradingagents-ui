@@ -1,0 +1,24 @@
+name: One-command quick start
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/quickstart.yml"
+      - "scripts/quickstart.sh"
+      - "tests/smoke-quickstart.sh"
+      - "trade_ui/desktop.py"
+  workflow_dispatch:
+
+jobs:
+  clean-install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/smoke-quickstart.sh
