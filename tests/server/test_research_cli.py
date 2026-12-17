@@ -1,11 +1,14 @@
 """Public HTTP and subprocess contract tests for the TradingAgents v1 runner."""
 import json
 import sys
+import threading
 import time
 
+import pytest
 from fastapi.testclient import TestClient
 
 from trade_ui.server import create_app
+from trade_ui.server.registry import RunRegistry
 
 
 def _app(tmp_path, monkeypatch, code=None):
@@ -137,6 +140,37 @@ def test_research_backend_cannot_be_started_by_remote_lan_client(tmp_path, monke
         assert client.get("/api/runs").json() == []
 
 
+@pytest.mark.parametrize(("exit_code", "terminal"), [(0, "completed"), (3, "failed")])
+def test_terminal_state_waits_until_run_header_is_persisted(tmp_path, monkeypatch, exit_code, terminal):
+    saving = threading.Event()
+    release = threading.Event()
+    save_header = RunRegistry._save_header
+
+    def pause_terminal_save(registry, header):
+        if header.status == terminal:
+            saving.set()
+            assert release.wait(10), "Test did not release terminal header write"
+        save_header(registry, header)
+
+    monkeypatch.setattr(RunRegistry, "_save_header", pause_terminal_save)
+    code = _script("emit({'type':'turn.completed','answer':'Archived evidence.'})", exit_code=exit_code)
+    with TestClient(_app(tmp_path, monkeypatch, code), client=("127.0.0.1", 50000)) as client:
+        run_id = _start(client).json()["run_id"]
+        route = f"/api/runs/{run_id}"
+        try:
+            assert saving.wait(5), "Runner did not reach terminal header write"
+            assert client.get(route).json()["status"] == "running"
+            assert client.get("/api/runs").json()[0]["status"] == "running"
+            assert client.get(f"{route}/report").status_code == 404
+        finally:
+            release.set()
+        assert _wait(client, run_id)["status"] == terminal
+        report = client.get(f"{route}/report")
+        assert report.status_code == 200
+        assert report.json()["complete"] is (exit_code == 0)
+        assert "Archived evidence." in report.json()["markdown"]
+
+
 def test_run_report_keeps_same_ticker_and_date_runs_distinct(tmp_path, monkeypatch):
     code = _script("""
 prompt = next(x for x in sys.argv if x.startswith('--prompt='))
@@ -169,7 +203,6 @@ emit({'type':'turn.completed','answer':'First analysis.' if 'first' in prompt el
 
 
 def test_run_report_does_not_follow_archive_or_run_symlinks(tmp_path, monkeypatch):
-    import pytest
     code = _script("emit({'type':'turn.completed','answer':'Example evidence.'})")
     with TestClient(_app(tmp_path, monkeypatch, code), client=("127.0.0.1", 50000)) as client:
         run_id = _start(client).json()["run_id"]

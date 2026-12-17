@@ -108,15 +108,15 @@ class ResearchCliRunner:
         self.agents: dict[str, str] = {}
 
     def _state(self, status: RunStatus, error: str | None = None) -> None:
-        self.header.status = status
-        if status == "running":
-            self.header.started_at = utc_now_iso()
-        else:
-            self.header.completed_at = utc_now_iso()
+        timestamp = "started_at" if status == "running" else "completed_at"
+        updated = self.header.model_copy(update={"status": status, timestamp: utc_now_iso()})
         if error is not None:
-            self.header.error = {"message": error}
+            updated.error = {"message": error}
+        # Publish state only after the registry has committed the new header.
+        self.save_header(updated)
+        self.header = updated
+        if error is not None:
             self.bus.publish(kind="error", payload={"message": error})
-        self.save_header(self.header)
         payload = {"status": status, "ticker": self.header.ticker, "trade_date": self.header.trade_date,
                    "config": self.header.config}
         self.bus.publish(kind="run_state", payload=payload)
