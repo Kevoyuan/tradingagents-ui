@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React, { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -41,6 +42,7 @@ function countDataLines(text: string): number {
 }
 
 export const AgentMessageBody: React.FC<AgentMessageBodyProps> = ({ text, chartable = true }) => {
+  const { t } = useLocale();
   // Parse regardless of `chartable`: a repeat still needs to be recognised as a
   // dataset so its rows can be collapsed. Only the chart itself is skipped.
   const chart = useMemo(() => parseChartData(text), [text]);
@@ -66,7 +68,7 @@ export const AgentMessageBody: React.FC<AgentMessageBodyProps> = ({ text, charta
         <>
           <div className="flex items-baseline gap-3 pb-2">
             <span className="text-[11px] font-bold tracking-[0.14em] uppercase text-mut">
-              Charted
+              {t("Charted")}
             </span>
             <span className="text-[12px] text-faint num">{parts.join(' · ')}</span>
           </div>
@@ -82,9 +84,9 @@ export const AgentMessageBody: React.FC<AgentMessageBodyProps> = ({ text, charta
           data-testid="agent-message-repeat"
         >
           <span className="text-[11px] font-bold tracking-[0.14em] uppercase text-mut">
-            Repeat
+            {t("Repeat")}
           </span>
-          <span className="num">same data as the chart above · {parts.join(' · ')}</span>
+          <span className="num">{t("same data as the chart above ·")} {parts.join(' · ')}</span>
         </div>
       )}
       <button
@@ -95,8 +97,8 @@ export const AgentMessageBody: React.FC<AgentMessageBodyProps> = ({ text, charta
         className="mt-2 flex items-center gap-2 text-[12px] text-mut hover:text-ink cursor-pointer bg-transparent border-0 p-0"
       >
         <span className="text-[11px] text-faint w-3 shrink-0">{showRaw ? '▾' : '▸'}</span>
-        <span>Raw data</span>
-        <span className="text-faint num">{countDataLines(text)} rows</span>
+        <span>{t("Raw data")}</span>
+        <span className="text-faint num">{countDataLines(text)} {t("rows")}</span>
       </button>
       {showRaw && <div className="mt-3 text-[15px] leading-[1.74] text-ink-2">{markdown}</div>}
     </div>

@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React, { useEffect, useRef, useState } from 'react';
 import { ExportStatus } from '../types';
 
@@ -7,6 +8,7 @@ interface ReportExportWidgetProps {
 }
 
 export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, date }) => {
+  const { t } = useLocale();
   const [status, setStatus] = useState<ExportStatus>({ state: 'idle', error: null });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const pollingRef = useRef<number | null>(null);
@@ -82,7 +84,7 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
     <div
       className="flex min-w-0 flex-wrap items-center gap-2"
       data-testid="export-widget"
-      aria-label="Report Export"
+      aria-label={t("Report Export")}
     >
       {/* State 1: Ready - open cached HTML */}
       {status.state === 'ready' && (
@@ -93,16 +95,16 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
             className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase rounded-md min-h-11 bg-[#226044] text-white py-2 px-4 cursor-pointer hover:bg-[#194d36] transition-colors border border-[#226044]"
             data-testid="open-export-button"
           >
-            Open HTML Report ↗
+            {t("Open HTML Report ↗")}
           </button>
           <button
             type="button"
             onClick={handleStartExport}
             className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase bg-transparent text-mut py-2 px-3 cursor-pointer hover:text-ink transition-colors border border-rule"
             data-testid="re-export-button"
-            title="Re-generate HTML export"
+            title={t("Re-generate HTML export")}
           >
-            Re-export
+            {t("Re-export")}
           </button>
         </div>
       )}
@@ -111,7 +113,7 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
       {status.state === 'running' && (
         <div className="flex items-center gap-2.5 text-xs text-mut font-semibold tracking-[0.08em] uppercase py-2 px-3 border border-rule bg-page" role="status" data-testid="export-running">
           <span className="inline-block w-2.5 h-2.5 border-2 border-mut border-t-transparent rounded-full animate-spin"></span>
-          <span>Generating HTML...</span>
+          <span>{t("Generating HTML...")}</span>
         </div>
       )}
 
@@ -124,7 +126,7 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
           className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase rounded-md min-h-11 bg-transparent border border-[#226044] text-[#226044] py-2 px-4 cursor-pointer hover:bg-ink hover:text-paper transition-colors disabled:opacity-50"
           data-testid="export-button"
         >
-          {isSubmitting ? 'Starting...' : 'Export HTML'}
+          {isSubmitting ? t("Starting...") : t("Export HTML")}
         </button>
       )}
 
@@ -132,7 +134,7 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
       {status.state === 'failed' && (
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2" data-testid="export-failed">
           <div role="alert" className="min-w-0 break-words text-xs text-sell font-medium px-2 py-1 bg-sell/10 border border-sell/30">
-            Export failed: {status.error || 'Unknown error'}
+            {t("Export failed:")} {status.error || 'Unknown error'}
           </div>
           <button
             type="button"
@@ -140,7 +142,7 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
             className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase rounded-md min-h-11 bg-transparent border border-[#226044] text-[#226044] py-1.5 px-3 cursor-pointer hover:bg-ink hover:text-paper transition-colors"
             data-testid="retry-export-button"
           >
-            Retry
+            {t("Retry")}
           </button>
         </div>
       )}

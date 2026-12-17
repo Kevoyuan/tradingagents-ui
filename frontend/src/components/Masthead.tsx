@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React from 'react';
 import { RunHeader } from '../types';
 
@@ -20,10 +21,11 @@ export const Masthead: React.FC<MastheadProps> = ({
   currentPath = '/',
   onNavigate,
 }) => {
+  const { t } = useLocale();
   const isRunning = header?.status === 'running' || header?.status === 'pending';
   const ticker = header?.ticker || '—';
   const tradeDate = header?.trade_date || '—';
-  const runId = header?.run_id ? `RUN ${header.run_id.slice(0, 8).toUpperCase()}` : 'NO ACTIVE RUN';
+  const runId = header?.run_id ? t('RUN {id}', { id: header.run_id.slice(0, 8).toUpperCase() }) : t('NO ACTIVE RUN');
   const isReports = currentPath.startsWith('/reports');
 
   return (
@@ -34,7 +36,7 @@ export const Masthead: React.FC<MastheadProps> = ({
       </span>
 
       {/* Nav */}
-      <nav className="flex gap-5" aria-label="Main Navigation">
+      <nav className="flex gap-5" aria-label={t("Main Navigation")}>
         <a
           href="/"
           aria-current={!isReports ? 'page' : undefined}
@@ -48,7 +50,7 @@ export const Masthead: React.FC<MastheadProps> = ({
             !isReports ? 'font-bold text-ink' : 'font-medium text-faint hover:text-ink'
           }`}
         >
-          Monitor
+          {t("Monitor")}
         </a>
         <a
           href="/reports"
@@ -63,14 +65,14 @@ export const Masthead: React.FC<MastheadProps> = ({
             isReports ? 'font-bold text-ink' : 'font-medium text-faint hover:text-ink'
           }`}
         >
-          Reports
+          {t("Reports")}
         </a>
         <a
           href="/settings"
           onClick={(e) => { if (onNavigate) { e.preventDefault(); onNavigate('/settings'); } }}
           className="text-xs font-medium tracking-[0.13em] uppercase text-faint no-underline hover:text-ink transition-colors"
         >
-          Settings
+          {t("Settings")}
         </a>
       </nav>
 
@@ -97,7 +99,7 @@ export const Masthead: React.FC<MastheadProps> = ({
             className="sbtn font-grotesk text-xs font-semibold tracking-[0.13em] uppercase bg-transparent border border-ink text-ink py-2.5 px-4.5 cursor-pointer hover:bg-ink hover:text-paper transition-colors"
             data-testid="stop-run-button"
           >
-            {isCancelling ? 'Stopping…' : 'Stop run'}
+            {isCancelling ? t("Stopping…") : t("Stop run")}
           </button>
         ) : (
           <button
@@ -106,7 +108,7 @@ export const Masthead: React.FC<MastheadProps> = ({
             className="sbtn font-grotesk text-xs font-semibold tracking-[0.13em] uppercase bg-transparent border border-ink text-ink py-2.5 px-4.5 cursor-pointer hover:bg-ink hover:text-paper transition-colors"
             data-testid="new-run-button"
           >
-            New run
+            {t("New run")}
           </button>
         )}
       </div>

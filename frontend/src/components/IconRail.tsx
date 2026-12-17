@@ -1,3 +1,4 @@
+import { useLocale, LanguageToggle } from '../lib/locale';
 import React from 'react';
 
 interface IconRailProps {
@@ -6,6 +7,7 @@ interface IconRailProps {
 }
 
 export const IconRail: React.FC<IconRailProps> = ({ currentPath = '/', onNavigate }) => {
+  const { t } = useLocale();
   const isSettings = currentPath === '/settings' || currentPath.startsWith('/settings');
   const isReports = !isSettings && currentPath.startsWith('/reports');
   const isMonitor = !isReports && !isSettings;
@@ -13,7 +15,7 @@ export const IconRail: React.FC<IconRailProps> = ({ currentPath = '/', onNavigat
   return (
     <nav
       className="sticky top-0 h-screen w-14 bg-ink flex flex-col items-center py-4 gap-1 z-40 select-none"
-      aria-label="Sidebar Navigation"
+      aria-label={t("Sidebar Navigation")}
     >
       {/* Brand mark */}
       <span className="w-6 h-6 flex flex-col justify-center gap-[2.5px] mb-4.5" aria-hidden="true">
@@ -26,7 +28,7 @@ export const IconRail: React.FC<IconRailProps> = ({ currentPath = '/', onNavigat
       <a
         href="/"
         aria-current={isMonitor ? 'page' : undefined}
-        title="Research home"
+        title={t("Research home")}
         onClick={(e) => {
           if (onNavigate) {
             e.preventDefault();
@@ -48,7 +50,7 @@ export const IconRail: React.FC<IconRailProps> = ({ currentPath = '/', onNavigat
       <a
         href="/reports"
         aria-current={isReports ? 'page' : undefined}
-        title="Reports"
+        title={t("Reports")}
         onClick={(e) => {
           if (onNavigate) {
             e.preventDefault();
@@ -70,7 +72,7 @@ export const IconRail: React.FC<IconRailProps> = ({ currentPath = '/', onNavigat
       <a
         href="/settings"
         aria-current={isSettings ? 'page' : undefined}
-        title="Settings"
+        title={t("Settings")}
         onClick={(e) => {
           if (onNavigate) {
             e.preventDefault();
@@ -93,6 +95,7 @@ export const IconRail: React.FC<IconRailProps> = ({ currentPath = '/', onNavigat
           <circle cx="7" cy="14" r="1.7" />
         </svg>
       </a>
+      {!isSettings && <LanguageToggle compact className="mt-2 h-9 w-9 rounded border border-[#7c786f] text-xs font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" />}
     </nav>
   );
 };

@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React, { useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -29,6 +30,7 @@ function formatAgentName(slug?: string | null): string {
 }
 
 export const TheRecord: React.FC<TheRecordProps> = ({ events }) => {
+  const { t } = useLocale();
   // Build a map of call_id -> tool_result for quick lookup
   const toolResultsMap = useMemo(() => {
     const map = new Map<string, RunEvent>();
@@ -90,10 +92,10 @@ export const TheRecord: React.FC<TheRecordProps> = ({ events }) => {
       {/* Section Header */}
       <div className="flex items-baseline gap-3.5 pb-2.5 border-b border-ink">
         <h2 className="text-xs font-bold tracking-[0.15em] uppercase text-ink">
-          The record
+          {t("The record")}
         </h2>
         <span className="ml-auto text-[13px] text-mut tracking-[0.03em] num" data-testid="record-count">
-          {events.length} entries · untruncated
+          {events.length} {t("entries · untruncated")}
         </span>
       </div>
 
@@ -101,7 +103,7 @@ export const TheRecord: React.FC<TheRecordProps> = ({ events }) => {
       <div className="mt-6.5">
         {displayEvents.length === 0 ? (
           <div className="py-8 text-faint text-center text-sm">
-            Waiting for run events to stream...
+            {t("Waiting for run events to stream...")}
           </div>
         ) : (
           displayEvents.map((evt) => {
@@ -132,7 +134,7 @@ export const TheRecord: React.FC<TheRecordProps> = ({ events }) => {
                         {agentName}
                       </span>
                       <span className="text-xs font-bold tracking-[0.14em] uppercase text-mut">
-                        Agent
+                        {t("Agent")}
                       </span>
                       {metaParts && (
                         <span className="ml-auto text-[12.5px] text-faint num">{metaParts}</span>
@@ -193,7 +195,7 @@ export const TheRecord: React.FC<TheRecordProps> = ({ events }) => {
                         {agentName}
                       </span>
                       <span className="text-xs font-bold tracking-[0.14em] uppercase text-hold">
-                        Tool
+                        {t("Tool")}
                       </span>
                       {durationMs !== undefined && (
                         <span className="ml-auto text-[12.5px] text-faint num">
@@ -218,9 +220,9 @@ export const TheRecord: React.FC<TheRecordProps> = ({ events }) => {
                   <div className="grid grid-cols-[66px_1fr] gap-5 items-baseline">
                     <span className="text-[12.5px] text-faint tracking-wider num">{timeStr}</span>
                     <div className="flex items-baseline gap-3.5 flex-wrap">
-                      <span className="text-[17px] font-semibold tracking-tight text-ink">User</span>
+                      <span className="text-[17px] font-semibold tracking-tight text-ink">{t("User")}</span>
                       <span className="text-xs font-bold tracking-[0.14em] uppercase text-mut">
-                        Prompt
+                        {t("Prompt")}
                       </span>
                     </div>
                   </div>
@@ -246,7 +248,7 @@ export const TheRecord: React.FC<TheRecordProps> = ({ events }) => {
                         {evt.payload?.title || agentName}
                       </span>
                       <span className="text-xs font-bold tracking-[0.14em] uppercase text-mut">
-                        Section
+                        {t("Section")}
                       </span>
                     </div>
                   </div>
@@ -271,10 +273,10 @@ export const TheRecord: React.FC<TheRecordProps> = ({ events }) => {
                     <span className="text-[12.5px] text-sell tracking-wider num">{timeStr}</span>
                     <div className="flex items-baseline gap-3.5 flex-wrap">
                       <span className="text-[17px] font-semibold tracking-tight text-sell">
-                        Error
+                        {t("Error")}
                       </span>
                       <span className="text-xs font-bold tracking-[0.14em] uppercase text-sell">
-                        Failure
+                        {t("Failure")}
                       </span>
                     </div>
                   </div>
@@ -297,7 +299,7 @@ export const TheRecord: React.FC<TheRecordProps> = ({ events }) => {
                   <div className="grid grid-cols-[66px_1fr] gap-5 items-baseline">
                     <span className="text-[12.5px] text-faint tracking-wider num">{timeStr}</span>
                     <div className="flex items-baseline gap-3.5 flex-wrap text-xs font-semibold tracking-wider uppercase text-mut">
-                      <span>Status: {status}</span>
+                      <span>{t("Status:")} {t(status)}</span>
                     </div>
                   </div>
                 </article>

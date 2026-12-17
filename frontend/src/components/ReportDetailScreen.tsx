@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React, { useEffect, useState } from 'react';
 import { ReportDetail } from '../types';
 import { ReportVerdictCard } from './ReportVerdictCard';
@@ -20,6 +21,7 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
   onBack,
   onBackLabel = 'Reports',
 }) => {
+  const { t } = useLocale();
   const goBack = onBack ?? (() => onNavigate('/reports'));
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [report, setReport] = useState<ReportDetail | null>(null);
@@ -111,7 +113,7 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
       <div className="p-12 flex flex-col items-center justify-center min-h-[400px] text-mut" data-testid="report-loading">
         <span className="inline-block w-5 h-5 border-2 border-mut border-t-transparent rounded-full animate-spin mb-3"></span>
         <div className="text-xs font-semibold tracking-[0.13em] uppercase">
-          Loading report for {ticker} ({date})...
+          {t("Loading report for")} {ticker} ({date})...
         </div>
       </div>
     );
@@ -126,12 +128,12 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
             onClick={goBack}
             className="text-xs font-semibold tracking-[0.13em] uppercase text-mut hover:text-ink transition-colors bg-transparent border-0 cursor-pointer p-0"
           >
-            ← Back to {onBackLabel}
+            {t("← Back to")} {t(onBackLabel)}
           </button>
         </div>
         <div className="p-6 border border-sell/40 bg-sell/5 text-sell max-w-2xl">
-          <h3 className="text-sm font-bold uppercase tracking-wider mb-2">Report Not Found</h3>
-          <p className="text-sm m-0">{error || 'Unable to display report'}</p>
+          <h3 className="text-sm font-bold uppercase tracking-wider mb-2">{t("Report Not Found")}</h3>
+          <p className="text-sm m-0">{t(error || "Unable to display report")}</p>
         </div>
       </div>
     );
@@ -148,7 +150,7 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
             className="text-xs font-semibold tracking-[0.13em] uppercase text-faint hover:text-ink transition-colors bg-transparent border-0 cursor-pointer p-0"
             data-testid="back-to-reports"
           >
-            ← {onBackLabel}
+            ← {t(onBackLabel)}
           </button>
           <span className="text-faint">/</span>
           <h1 className="min-w-0 break-words text-sm font-bold tracking-widest uppercase text-[#226044] m-0">
@@ -172,7 +174,7 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
         <aside className="min-w-0 lg:order-2">
           <button type="button" className="m-4 min-h-11 rounded-md border border-rule bg-[#fbfaf7] px-4 text-sm font-semibold text-[#226044] lg:hidden"
             aria-controls="report-outline" aria-expanded={outlineOpen} data-testid="report-outline-toggle"
-            onClick={() => setOutlineOpen(open => !open)}>{outlineOpen ? 'Hide report outline' : 'Show report outline'}</button>
+            onClick={() => setOutlineOpen(open => !open)}>{outlineOpen ? t("Hide report outline") : t("Show report outline")}</button>
           <div id="report-outline" className={outlineOpen ? 'block' : 'hidden lg:block'}>
             <ReportTOC
               sections={report.sections}

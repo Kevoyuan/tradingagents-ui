@@ -165,6 +165,8 @@ test('rerun omits context while a follow-up submits the chosen run ID and preser
   expect(posted[0]).not.toHaveProperty('parent_run_id');
   await page.getByRole('button', { name: 'Follow up' }).click();
   await expect(page.getByText(/Using run 11111111/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Today' })).toBeDisabled();
+  await expect(page.getByLabel(/Research cutoff/)).toHaveValue(prior.trade_date);
   await page.getByRole('textbox', { name: 'Research question' }).fill('Why?');
   await page.getByRole('button', { name: 'Start research' }).click();
   await expect(page).toHaveURL(/\/research\/22222222/);

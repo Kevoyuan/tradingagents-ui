@@ -1,3 +1,4 @@
+import { useLocale } from './lib/locale';
 import React, { useEffect, useMemo, useState } from 'react';
 import { IconRail } from './components/IconRail';
 import { Masthead } from './components/Masthead';
@@ -31,6 +32,7 @@ const INITIAL_ROSTER: { slug: string; name: string; team: TeamName }[] = [
 ];
 
 export const App: React.FC = () => {
+  const { t } = useLocale();
   const [currentPath, setCurrentPath] = useState<string>(() => window.location.pathname);
 
   useEffect(() => {
@@ -444,7 +446,7 @@ export const App: React.FC = () => {
 
           {!isRunActive && (
             <button type="button" className="self-start px-10 py-3 text-sm underline"
-              onClick={() => navigateFromRail('/')}>Back to research</button>
+              onClick={() => navigateFromRail('/')}>{t("Back to research")}</button>
           )}
         </div>
       )}

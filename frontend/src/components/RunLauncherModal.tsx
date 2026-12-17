@@ -1,3 +1,5 @@
+import { localToday } from '../lib/dates';
+import { useLocale } from '../lib/locale';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ProviderCatalog, UserPreferencesResponse } from '../types';
 
@@ -27,11 +29,12 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
   isLoading,
   allowLiveRun,
 }) => {
+  const { t } = useLocale();
   const [catalog, setCatalog] = useState<ProviderCatalog | null>(null);
   const [preferences, setPreferences] = useState<UserPreferencesResponse | null>(null);
 
   const [ticker, setTicker] = useState<string>('NBIS');
-  const [tradeDate, setTradeDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [tradeDate, setTradeDate] = useState<string>(localToday);
   const [provider, setProvider] = useState<string>('deepseek');
   const [quickModel, setQuickModel] = useState<string>('deepseek-v4-flash');
   const [deepModel, setDeepModel] = useState<string>('deepseek-v4-flash');
@@ -147,22 +150,22 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
         <div className="flex justify-between items-baseline mb-6 border-b border-rule pb-3">
           <div>
             <h2 id="modal-title" className="text-sm font-bold tracking-[0.14em] uppercase text-ink">
-              Classic analysis
+              {t("Classic analysis")}
             </h2>
-            <p className="text-xs text-mut mt-0.5">Run the classic multi-agent analyst workflow</p>
+            <p className="text-xs text-mut mt-0.5">{t("Run the classic multi-agent analyst workflow")}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="text-xs font-bold uppercase text-faint hover:text-ink cursor-pointer bg-transparent border-0"
           >
-            Close
+            {t("Close")}
           </button>
         </div>
 
         {errorMsg && (
           <div className="mb-4 p-2.5 bg-red-50 border border-sell text-sell text-xs">
-            {errorMsg}
+            {t(errorMsg)}
           </div>
         )}
 
@@ -173,14 +176,14 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
                 htmlFor="ticker-input"
                 className="block text-xs font-bold tracking-[0.12em] uppercase text-faint mb-1.5"
               >
-                Ticker Symbol
+                {t("Ticker Symbol")}
               </label>
               <input
                 id="ticker-input"
                 type="text"
                 value={ticker}
                 onChange={(e) => setTicker(e.target.value)}
-                placeholder="e.g. AAPL, FORM, NBIS"
+                placeholder={t("e.g. AAPL, FORM, NBIS")}
                 className="w-full px-3 py-2 border border-rule font-grotesk text-sm text-ink bg-page/50 focus:outline-none focus:border-ink"
                 required
                 data-testid="launcher-ticker"
@@ -192,7 +195,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
                 htmlFor="trade-date-input"
                 className="block text-xs font-bold tracking-[0.12em] uppercase text-faint mb-1.5"
               >
-                Trade Date
+                {t("Trade Date")}
               </label>
               <input
                 id="trade-date-input"
@@ -207,14 +210,14 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
           </div>
 
           {!allowLiveRun && (
-            <p className="text-xs text-mut">The classic engine is not installed. Use Stub Run to try the workflow with mock data.</p>
+            <p className="text-xs text-mut">{t("The classic engine is not installed. Use Stub Run to try the workflow with mock data.")}</p>
           )}
           <div>
             <label
               htmlFor="provider-select"
               className="block text-xs font-bold tracking-[0.12em] uppercase text-faint mb-1.5"
             >
-              LLM Provider
+              {t("LLM Provider")}
             </label>
             <select
               id="provider-select"
@@ -240,7 +243,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
                 htmlFor="quick-model-select"
                 className="block text-xs font-bold tracking-[0.12em] uppercase text-faint mb-1.5"
               >
-                Quick Model
+                {t("Quick Model")}
               </label>
               <select
                 id="quick-model-select"
@@ -251,7 +254,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
               >
                 {modelChoices.quick.map(([label, id]) => (
                   <option key={id} value={id}>
-                    {label}
+                    {t(label)}
                   </option>
                 ))}
               </select>
@@ -262,7 +265,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
                 htmlFor="deep-model-select"
                 className="block text-xs font-bold tracking-[0.12em] uppercase text-faint mb-1.5"
               >
-                Deep Model
+                {t("Deep Model")}
               </label>
               <select
                 id="deep-model-select"
@@ -273,7 +276,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
               >
                 {modelChoices.deep.map(([label, id]) => (
                   <option key={id} value={id}>
-                    {label}
+                    {t(label)}
                   </option>
                 ))}
               </select>
@@ -286,7 +289,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
                 htmlFor="step-delay-input"
                 className="block text-xs font-bold tracking-[0.12em] uppercase text-faint mb-1"
               >
-                Step Delay (seconds)
+                {t("Step Delay (seconds)")}
               </label>
               <input
                 id="step-delay-input"
@@ -308,7 +311,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
                 className="accent-ink"
                 data-testid="launcher-stub-checkbox"
               />
-              <span>Stub Run (Mock Data)</span>
+              <span>{t("Stub Run (Mock Data)")}</span>
             </label>
           </div>
 
@@ -318,7 +321,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
               onClick={onClose}
               className="px-4 py-2 text-xs font-semibold uppercase tracking-wider border border-rule bg-transparent text-mut hover:border-ink hover:text-ink cursor-pointer"
             >
-              Cancel
+              {t("Cancel")}
             </button>
             <button
               type="submit"
@@ -326,7 +329,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
               className="px-5 py-2 text-xs font-bold uppercase tracking-wider bg-ink text-paper border border-ink hover:bg-transparent hover:text-ink cursor-pointer disabled:opacity-50 transition-colors"
               data-testid="launcher-submit"
             >
-              {isLoading ? 'Starting...' : 'Start Run'}
+              {isLoading ? t("Starting...") : t("Start Run")}
             </button>
           </div>
         </form>

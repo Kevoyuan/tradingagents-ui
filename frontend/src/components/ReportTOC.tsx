@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React from 'react';
 import { ReportSection } from '../types';
 
@@ -16,15 +17,16 @@ export const ReportTOC: React.FC<ReportTOCProps> = ({
   onExpandAll,
   onCollapseAll,
 }) => {
+  const { t } = useLocale();
   return (
     <nav
       className="flex min-w-0 flex-col gap-5 border-y border-rule bg-[#fbfaf7] p-4 text-ink lg:sticky lg:top-16 lg:max-h-[calc(100vh-64px)] lg:overflow-y-auto lg:border-y-0 lg:p-5"
       data-testid="report-toc"
-      aria-label="Report Table of Contents"
+      aria-label={t("Report Table of Contents")}
     >
       <div className="flex items-baseline justify-between border-b border-ink pb-2.5">
         <h2 className="text-xs font-bold tracking-[0.15em] uppercase text-ink">
-          Outline
+          {t("Outline")}
         </h2>
         <div className="flex gap-2 text-[11px] font-semibold uppercase tracking-wider text-faint">
           {onExpandAll && (
@@ -34,7 +36,7 @@ export const ReportTOC: React.FC<ReportTOCProps> = ({
               className="hover:text-ink transition-colors cursor-pointer bg-transparent border-0 p-0"
               data-testid="toc-expand-all"
             >
-              Expand
+              {t("Expand")}
             </button>
           )}
           {onExpandAll && onCollapseAll && <span>·</span>}
@@ -45,7 +47,7 @@ export const ReportTOC: React.FC<ReportTOCProps> = ({
               className="hover:text-ink transition-colors cursor-pointer bg-transparent border-0 p-0"
               data-testid="toc-collapse-all"
             >
-              Collapse
+              {t("Collapse")}
             </button>
           )}
         </div>

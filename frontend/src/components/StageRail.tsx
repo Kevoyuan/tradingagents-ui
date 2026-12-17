@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/locale';
 import React from 'react';
 import { StageInfo } from '../types';
 
@@ -6,6 +7,7 @@ interface StageRailProps {
 }
 
 export const StageRail: React.FC<StageRailProps> = ({ stages }) => {
+  const { t } = useLocale();
   return (
     <div
       className="grid grid-cols-5 border-b border-rule px-10 bg-paper select-none"
@@ -34,7 +36,7 @@ export const StageRail: React.FC<StageRailProps> = ({ stages }) => {
 
         return (
           <span
-            key={stage.name}
+            key={t(stage.name)}
             className={`flex items-baseline gap-2.5 py-3.5 ${
               isFirst ? 'pl-0' : 'pl-4.5'
             } ${!isLast ? 'border-r border-rule-2' : ''} ${statusClass}`}
@@ -44,7 +46,7 @@ export const StageRail: React.FC<StageRailProps> = ({ stages }) => {
               className={`w-[9px] h-[9px] shrink-0 self-center ${sqClass}`}
               aria-hidden="true"
             />
-            <span className={nmClass}>{stage.name}</span>
+            <span className={nmClass}>{t(stage.name)}</span>
             <span className={ctClass}>
               {stage.completed}/{stage.total}
             </span>
