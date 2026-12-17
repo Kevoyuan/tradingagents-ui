@@ -44,37 +44,12 @@ export const ReportsIndexScreen: React.FC<ReportsIndexScreenProps> = ({ onNaviga
 
   return (
     <div className="min-h-screen bg-paper flex flex-col font-grotesk" data-testid="reports-index-screen">
-      {/* Masthead-like header */}
-      <header className="h-[62px] flex items-center justify-between px-10 border-b border-ink bg-paper sticky top-0 z-30 select-none">
-        <div className="flex items-center gap-6">
-          <span className="text-[13px] font-bold tracking-[0.15em] uppercase text-ink">
-            TradingAgents
-          </span>
-          <nav className="flex gap-5" aria-label={t("Reports Navigation")}>
-            <button
-              type="button"
-              onClick={() => onNavigate('/')}
-              className="text-xs font-medium tracking-[0.13em] uppercase text-faint hover:text-ink transition-colors bg-transparent border-0 cursor-pointer p-0"
-            >
-              {t("Monitor")}
-            </button>
-            <span
-              aria-current="page"
-              className="text-xs font-bold tracking-[0.13em] uppercase text-ink cursor-default"
-            >
-              {t("Reports")}
-            </span>
-          </nav>
-        </div>
-
-        <div className="text-xs text-mut tracking-wider font-semibold uppercase">
-          {t(reports.length === 1 ? '{count} REPORT ARCHIVED' : '{count} REPORTS ARCHIVED', { count: reports.length })}
-        </div>
-      </header>
-
       {/* Main Container */}
       <main className="p-10 max-w-5xl">
         <div className="border-b border-ink pb-3 mb-8">
+          <div className="mb-1 text-xs text-mut">
+            {t(reports.length === 1 ? '{count} REPORT ARCHIVED' : '{count} REPORTS ARCHIVED', { count: reports.length })}
+          </div>
           <h1 className="text-2xl font-bold tracking-tight text-ink m-0">
             {t("Historical Analysis Reports")}
           </h1>

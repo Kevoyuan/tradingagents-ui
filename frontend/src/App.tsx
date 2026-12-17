@@ -1,6 +1,6 @@
 import { useLocale } from './lib/locale';
 import React, { useEffect, useMemo, useState } from 'react';
-import { IconRail } from './components/IconRail';
+import { TopNavigation } from './components/TopNavigation';
 import { Masthead } from './components/Masthead';
 import { VerdictBand } from './components/VerdictBand';
 import { StageRail } from './components/StageRail';
@@ -343,9 +343,8 @@ export const App: React.FC = () => {
   const isReportsIndex = currentPath === '/reports' || currentPath === '/reports/';
   const isSettings = currentPath === '/settings' || currentPath.startsWith('/settings');
 
-  // The gear toggles: pressing it while Settings is already open closes it,
-  // rather than being a no-op because it navigates to the path you are on.
-  const navigateFromRail = (to: string) => {
+  // The Settings link toggles the drawer without a page reload.
+  const navigateFromNav = (to: string) => {
     if (to === '/' && !isRunActive) setClassicMonitor(false);
     if (to === '/settings' && isSettings) {
       navigate('/');
@@ -355,14 +354,12 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="grid grid-cols-[56px_minmax(0,1fr)] min-h-screen bg-page font-grotesk antialiased">
-      {/* 56px icon rail */}
-      <IconRail currentPath={currentPath} onNavigate={navigateFromRail}
-        researchStyle={Boolean(researchMatch || (!reportMatch && !isReportsIndex && !showClassic))} />
+    <div className="app-shell min-h-screen bg-page font-grotesk antialiased">
+      <TopNavigation currentPath={currentPath} onNavigate={navigateFromNav} />
 
       {/* Screen container */}
       {reportMatch ? (
-        <div className="bg-paper min-h-screen flex flex-col">
+        <div className="bg-paper min-h-[calc(100dvh-var(--app-nav-height))] flex flex-col">
           <ReportDetailScreen
             ticker={decodeURIComponent(reportMatch[1])}
             date={decodeURIComponent(reportMatch[2])}
@@ -370,13 +367,13 @@ export const App: React.FC = () => {
           />
         </div>
       ) : isReportsIndex ? (
-        <div className="bg-paper min-h-screen flex flex-col">
+        <div className="bg-paper min-h-[calc(100dvh-var(--app-nav-height))] flex flex-col">
           {/* Refetch when the run the user is watching finishes, so a report
               written by that run appears without navigating away and back. */}
           <ReportsIndexScreen onNavigate={navigate} refreshKey={`${runId ?? ''}:${header?.status ?? ''}`} />
         </div>
       ) : researchMatch || !showClassic ? (
-        <div className="bg-paper min-h-screen min-w-0 flex flex-col">
+        <div className="bg-paper min-h-[calc(100dvh-var(--app-nav-height))] min-w-0 flex flex-col">
           <ResearchScreen
             selectedId={researchMatch?.[1]}
             fullReport={Boolean(researchMatch?.[2])}
@@ -401,7 +398,7 @@ export const App: React.FC = () => {
           />
         </div>
       ) : (
-        <div className="bg-paper min-h-screen flex flex-col">
+        <div className="bg-paper min-h-[calc(100dvh-var(--app-nav-height))] flex flex-col">
           {/* Masthead */}
           <Masthead
             header={header}
@@ -409,8 +406,6 @@ export const App: React.FC = () => {
             onStop={requestCancel}
             isCancelling={cancelling}
             onNewRun={() => setIsLauncherOpen(true)}
-            currentPath={currentPath}
-            onNavigate={navigate}
           />
 
           {cancelError && <p role="alert" className="px-10 py-2 text-sell">{cancelError}</p>}
@@ -447,7 +442,7 @@ export const App: React.FC = () => {
 
           {!isRunActive && (
             <button type="button" className="self-start px-10 py-3 text-sm underline"
-              onClick={() => navigateFromRail('/')}>{t("Back to research")}</button>
+              onClick={() => navigateFromNav('/')}>{t("Back to research")}</button>
           )}
         </div>
       )}

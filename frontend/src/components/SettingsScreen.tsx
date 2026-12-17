@@ -295,19 +295,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
   return (
     <>
       <div
-        className="fixed inset-y-0 right-0 left-14 z-40 bg-[rgba(10,10,10,.38)]"
+        className="settings-overlay fixed inset-x-0 bottom-0 z-40 bg-[rgba(10,10,10,.38)]"
         onClick={close}
         data-testid="settings-scrim"
         aria-hidden="true"
       />
       <aside
+        id="app-settings"
         role="dialog"
         aria-modal="true"
         aria-label={t("Settings")}
-        className="fixed left-14 top-0 bottom-0 z-50 w-[840px] max-w-[calc(92vw-3.5rem)] bg-paper border-r border-ink flex flex-col font-grotesk text-ink"
+        className="settings-overlay fixed left-0 bottom-0 z-50 w-[840px] max-w-[96vw] bg-paper border-r border-ink flex flex-col font-grotesk text-ink"
         data-testid="settings-drawer"
       >
-        <header className="flex-none h-[56px] border-b border-ink px-6 flex items-center gap-3">
+        <header className="flex-none h-[44px] border-b border-ink px-6 flex items-center gap-3">
           <h1 className="text-[12px] font-bold tracking-[0.16em] uppercase text-ink">{t("Settings")}</h1>
           <span className="font-mono text-[11px] text-faint">{t("saved locally")}</span>
           <LanguageToggle className="ml-auto shrink-0 rounded border border-rule px-2 py-1 text-xs font-semibold hover:bg-page" />
@@ -322,9 +323,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
           </button>
         </header>
 
-        <div className="flex-none border-b border-rule bg-page px-6 py-2.5">
-          <div className="text-[11px] font-bold tracking-[0.14em] uppercase text-faint">{t("Next run")}</div>
-          <div className="font-mono text-[12.5px] mt-1 truncate text-ink" data-testid="settings-next-run">
+        <div className="flex flex-none items-center gap-3 border-b border-rule bg-page px-6 py-1.5">
+          <div className="shrink-0 text-[11px] font-bold tracking-[0.14em] uppercase text-faint">{t("Next run")}</div>
+          <div className="min-w-0 truncate font-mono text-[12px] text-ink" data-testid="settings-next-run">
             {ticker} · {analysisDate} · {t(language)} · {t(depthKey)} · {provider} · {quickModel}
           </div>
         </div>
@@ -539,7 +540,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
             {providerFields.length === 0 ? (
               <p className="text-xs text-mut py-3">{t("No credentials required for this provider.")}</p>
             ) : (
-              <div className="space-y-4 mt-4">
+              <div className="space-y-3 mt-2">
                 {providerFields.map((field) => {
                   const hintInfo = credentialHints[field.env_name];
                   const isConfigured = hintInfo?.is_set;
@@ -547,7 +548,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                   const currentValue = credentialValues[field.env_name] || '';
 
                   return (
-                    <div key={field.env_name} className="p-4 border border-rule bg-paper">
+                    <div key={field.env_name} className="p-3 border border-rule bg-paper">
                       <div className="flex justify-between items-center mb-1.5">
                         <label
                           htmlFor={`cred-${field.env_name}`}

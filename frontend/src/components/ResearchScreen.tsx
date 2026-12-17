@@ -219,17 +219,8 @@ export function ResearchScreen({
     run?.status === 'running' ? 'Research in progress' : run?.status === 'cancelled' ? 'Research cancelled' :
     run?.status === 'failed' ? (partial ? 'Partial research' : 'Research failed') : 'Research complete';
   const runError = [...currentEvents].reverse().find(e => e.kind === 'error')?.payload.message ?? run?.error?.message;
-  const toolbar = (
-    <header className="desk-toolbar">
-      <a className="desk-wordmark" href="/" onClick={link('/')}>TradingAgents</a>
-      <div className="flex flex-wrap items-center gap-2">
-        {fullReport && <a className={outline} href={runId ? runPath(runId) : '/'} onClick={link(runId ? runPath(runId) : '/')}>{t("← Back to research")}</a>}
-        {!fullReport && <button type="button" className={outline + ' lg:hidden'} aria-expanded={historyOpen}
-          aria-controls="research-history" onClick={() => setHistoryOpen(v => !v)}>{historyOpen ? t("Hide history") : t("History")}</button>}
-        <button type="button" className="desk-button desk-button-quiet" onClick={onClassic} disabled={slotBusy || busy}>{t("Classic mode")}</button>
-      </div>
-    </header>
-  );
+  const classic = <button type="button" className="desk-button desk-button-quiet"
+    onClick={onClassic} disabled={slotBusy || busy}>{t("Classic mode")}</button>;
   const sourcePanel = sections && (
     <section id="research-sources" ref={evidenceRef} tabIndex={-1}
       className="desk-evidence research-answer break-words" aria-labelledby="research-source-title">
@@ -290,10 +281,13 @@ export function ResearchScreen({
 
   return (
     <div className="desk-page">
-      {toolbar}
       {fullReport ? (
         <main data-testid="research-full-report" className="desk-report">
-          <h1 className="desk-section-label">{t("Research report")}</h1>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h1 className="desk-section-label">{t("Research report")}</h1>
+            <a className={outline} href={runId ? runPath(runId) : '/'}
+              onClick={link(runId ? runPath(runId) : '/')}>{t("← Back to research")}</a>
+          </div>
           <div className="desk-grid" data-evidence={Boolean(sourcePanel)}>
             <div className="desk-center">{answer}</div>
             {sourcePanel && <div className="desk-side">{sourcePanel}</div>}
@@ -301,6 +295,11 @@ export function ResearchScreen({
         </main>
       ) : (
         <div className="desk-workspace">
+          <div className="desk-toolbar lg:hidden">
+            <button type="button" className={outline} aria-expanded={historyOpen}
+              aria-controls="research-history" onClick={() => setHistoryOpen(v => !v)}>{historyOpen ? t("Hide history") : t("History")}</button>
+            {classic}
+          </div>
           <aside id="research-history" aria-label={t("Research history")}
             className={(historyOpen ? 'block' : 'hidden') + ' desk-history lg:block'}>
             <button type="button" className="desk-button desk-history-new" onClick={newResearch}>
@@ -323,6 +322,7 @@ export function ResearchScreen({
             </ul>
             {!rows.length && !historyError && <p className="mt-2 text-sm text-mut">{search ? t("No matching runs.") : t("No research runs yet.")}</p>}
             <a className="desk-archive-link" href="/reports" onClick={link('/reports')}>{t("Browse complete archive")}</a>
+            <div className="desk-classic-entry hidden lg:block">{classic}</div>
           </aside>
           <main className="desk-main" data-has-run={Boolean(run || selectedId)}>
             {!(run && questionOf(run)) && <div className="desk-intro">

@@ -41,7 +41,7 @@ test.describe('Monitor Screen', () => {
     await page.goto(`/?runId=${run_id}`);
 
     // Assert masthead and ticker
-    await expect(page.locator('header')).toContainText('FORM');
+    await expect(page.getByTestId('classic-masthead')).toContainText('FORM');
 
     // Assert verdict band and stages exist
     await expect(page.locator('[data-testid="verdict-band"]')).toBeVisible();

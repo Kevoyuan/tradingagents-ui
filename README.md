@@ -32,7 +32,7 @@ trade-ui
 
 Open [localhost:8501](http://localhost:8501). Try ticker **AAPL** and the question “What are the strongest arguments for and against the current valuation?” New research defaults to your browser’s local date. You can pick a different cutoff or use **Today** to fill it again without starting a run. It tells the engine what date to use for its research; it does not turn the run into a historical backtest.
 
-Use **中文 / EN** in the sidebar, or switch the interface language in **Settings**. The first visit follows the browser language; your later choice is remembered. Report content stays in its original language.
+Use **中文 / EN** in the top bar, or switch the interface language in **Settings**. The first visit follows the browser language; your later choice is remembered. Report content stays in its original language.
 
 **Just looking?** Skip the CLI and API keys. Run `trade-ui` and open **Classic mode** to try its mock-data demo or read existing reports.
 
