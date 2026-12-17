@@ -1,166 +1,70 @@
 # TradingAgents UI
 
-A local web app for running [TradingAgents](https://github.com/TauricResearch/TradingAgents) analyses and reading the resulting reports. The interface is a React single-page app served by a FastAPI backend; the primary engine is the unmodified upstream TradingAgents v1 CLI.
+[中文说明](README_zh.md) · [Compatibility](COMPATIBILITY.md)
 
-[中文说明](README_zh.md)
+A local research desk for [TradingAgents](https://github.com/TauricResearch/TradingAgents). **Ask a market question, follow the research, and reopen the exact report later.** The pinned upstream CLI does the research; this app runs it and organizes the results. It does not place trades or sync brokerage accounts.
 
-**TradingAgents v1.0.3 research, plus optional classic v0.5.0 support.**
+![Research Desk showing two saved AAPL questions for the same date, a completed answer, and follow-up controls](images/trade-ui-research-desk.png)
 
-![Classic analysis monitor](images/trade-ui-monitor.png)
+*Research Desk with offline demo data, not a live market report.*
 
-## Quick Start
+## Run it locally
 
-Requirements: Python 3.10+, [uv](https://docs.astral.sh/uv/), and Node.js 18+ (to build the frontend).
+**You need:** Python 3.10+, [uv](https://docs.astral.sh/uv/), and Node.js 22+ for the v1 research engine (Node.js 18+ is sufficient to build the UI alone).
 
 ```bash
 git clone https://github.com/Kevoyuan/tradingagents-ui.git
 cd tradingagents-ui
 uv venv --python 3.11
+source .venv/bin/activate
 uv pip install -e .
 bash scripts/build-frontend.sh
-trade-ui
 ```
 
-The app starts on <http://localhost:8501>.
-
-### Launch Options
-
-The installed command accepts a custom port and a LAN binding:
-
-```bash
-trade-ui --port 9000   # custom port
-trade-ui --lan         # bind 0.0.0.0 for phone/tablet access
-```
-
-See [LAN access](docs/lan-access.md) for details.
-
-### Building the Frontend
-
-The frontend is built with React, Vite, and TypeScript. Build the static assets before running the interface or packaging:
-
-```bash
-bash scripts/build-frontend.sh
-```
-
-Compiled assets are written to `trade_ui/static/` and packaged into wheels, so rendering the UI needs no frontend build tools at runtime. The v1 research engine itself needs Node.js 22+.
-
-### macOS
-
-```bash
-./scripts/install-macos-app.sh
-open "TradingAgents UI.app"
-```
-
-After the first setup, open `TradingAgents UI.app` normally.
-
-### Windows
-
-Double-click `scripts\launch-local-webapp.bat`. The launcher creates the local environment when needed and opens the app in your browser.
-
-## First Run
-
-1. Set up the [v1 CLI and provider](#tradingagents-v1-research-recommended).
-2. On the **Research desk**, enter a ticker and a question, or click an example to start writing one. The cutoff date is optional.
-3. Click **Start research**. Follow progress, cancel if needed, and read the answer and sources. Use searchable **Research history** to reopen an exact run, including multiple questions for the same ticker and cutoff. **Rerun** pre-fills the original question without prior context; **Follow up** uses the selected completed report as bounded reference context. Download Markdown from the full report.
-
-**Classic mode** contains the optional Python analyst workflow and a demo with mock data. Configure its provider, models and preferences in **Settings**. Reports from either engine remain under **Reports**. The Classic reader still renders the original chart, report sections, and themed HTML export.
-
-## Screenshots
-
-### Exported HTML Report
-
-![Exported HTML report](images/trade-ui-exported-html-report.png)
-
-### Report Viewer
-
-![Report viewer](images/trade-ui-report-viewer.png)
-
-### Report History
-
-![Report history](images/trade-ui-history-reports.png)
-
-### Provider Configuration
-
-![Provider configuration](images/trade-ui-providers.png)
-
-## Core Features
-
-- Live multi-agent analysis progress with streamed messages and tool evidence
-- Price and indicator charts built from the data agents cite
-- Stock and crypto analysis paths
-- TradingAgents checkpoint/resume support
-- Native and custom LLM providers
-- Markdown report viewer with one-click themed HTML export
-- Local report history and model-specific report files
-- Token and cost accounting from a generated price table
-- Optional local API key persistence
-
-## API Keys and Privacy
-
-Local launchers set local mode. When you save preferences or run an analysis, API keys are stored in:
-
-```text
-~/.tradingagents/.env
-```
-
-The file is created with user-only permissions (mode 600) where supported. Keys are never written to this repository by the UI; they live only on this machine and are passed only to the provider selected for the run.
-
-Reports are stored under:
-
-```text
-~/.tradingagents/logs/
-```
-
-The latest complete report is linked at `~/.tradingagents/latest_report.md` when the operating system permits symlinks.
-
-## TradingAgents v1 research (recommended)
-
-Install Node.js 22+ and the pinned upstream CLI, then configure the supported model route
-and the necessary keys in the environment that starts the UI:
+For real research, install the pinned CLI and choose a model. This example uses DeepSeek. Export `DEEPSEEK_API_KEY` in the same terminal before launching; optionally export `TAURIC_API_KEY` to enable Tauric data.
 
 ```bash
 npm install -g @tauric/tradingagents@1.0.3
 export TRADINGAGENTS_RESEARCH_CLI="$(command -v tradingagents)"
 export TRADINGAGENTS_RESEARCH_MODEL="deepseek/deepseek-v4-flash"
-# Set DEEPSEEK_API_KEY in this shell. Set TAURIC_API_KEY to enable Tauric data.
 trade-ui
 ```
 
-Open the **Research desk** and enter a ticker and question. Optionally select a cutoff date.
-The UI uses the public headless JSONL stream, displays specialist progress and saves the
-answer with its evidence in **Reports**. The report is research, not a Buy/Sell signal.
-A date is submitted to the engine as a research cutoff, not enforced as a historical
-backtest; always check what the sources actually cover. A capped answer, if present,
-is retained and explicitly marked partial. No order placement or account sync is added.
+Open [localhost:8501](http://localhost:8501). Try ticker **AAPL** and the question “What are the strongest arguments for and against the current valuation?” The cutoff is optional. It tells the engine what date to use for its research; it does not turn the run into a historical backtest.
 
-The CLI inherits only the selected host provider key and optionally the Tauric data key;
-it does not read the classic UI credential file or reuse an upstream local session.
-For an administrator-configured compatible model server use an
-`openai-compatible/model-id` route, `TRADINGAGENTS_RESEARCH_BASE_URL` and
-`TRADINGAGENTS_MODEL_API_KEY` if required. The server environment, not the web request,
-controls the executable, provider and endpoint. Starting v1 runs is restricted to localhost.
+**Just looking?** Skip the CLI and API keys. Run `trade-ui` and open **Classic mode** to try its mock-data demo or read existing reports.
 
-To keep executing the old five-stage Python workflow, install the optional extra with
-`uv pip install -e ".[legacy]"` (pinned to Python upstream `v0.5.0`).
-Old report files are read without installing it. A research run uses a separate
-file even if an old workflow already reported the same ticker and day.
+## From a question to a report
 
-## Documentation
+| What you want to do | Where to do it |
+| --- | --- |
+| See what the engine is doing | **Research desk** streams specialist activity. If you cancel, the UI shows the request as pending until the server confirms the run stopped. |
+| Get back to one answer | Search **Research history** by ticker or question. Different runs for the same ticker and cutoff stay separate. |
+| Ask the same question again | **Rerun** pre-fills the original question, ticker, and cutoff without including the previous answer. |
+| Build on earlier research | **Follow up** keeps the ticker and cutoff and sends up to 12,000 characters of the selected completed report as reference context. |
+| Read or save the result | Open the full report to review sources or **Download Markdown**. Partial answers are labeled and cannot seed follow-ups. |
 
-- [Compatibility Matrix](COMPATIBILITY.md)
-- [Installation and alternative launch methods](docs/installation.md)
-- [Providers and credentials](docs/providers.md)
-- [LAN access](docs/lan-access.md)
-- [Development](docs/development.md)
+A v1 report contains research and sources, not a Classic Buy/Sell verdict. Check the original sources before relying on the result.
 
-## Development
+## Classic reports and analysis
 
-```bash
-uv pip install -e ".[dev,legacy]"
-bash scripts/build-frontend.sh
-pytest tests/
-pytest tradingagents_contract/
-ruff check .
-```
+You can open existing reports without installing the legacy engine. The Classic reader keeps the original charts, collapsible sections, and themed HTML export. To run the older five-stage Python workflow, install the optional `uv pip install -e ".[legacy]"` extra in the same environment. It pins TradingAgents v0.5.0. Configure Classic providers and models in **Settings**.
 
-See [docs/development.md](docs/development.md) for architecture, environment variables and development usage.
+![Classic report viewer with an outline and HTML export controls](images/trade-ui-classic-reader.png)
+
+<details>
+<summary>Preview the Classic HTML export</summary>
+
+![Themed HTML report exported from Classic](images/trade-ui-exported-html-report.png)
+
+</details>
+
+## Providers, storage, and network access
+
+- **Research v1:** executable, model, and provider are configured in the server environment, not Settings. The CLI receives the chosen model provider's key and optionally the Tauric data key. It does not read the Classic credential file or reuse a TradingAgents login. For a compatible endpoint, use `openai-compatible/model-id` with `TRADINGAGENTS_RESEARCH_BASE_URL` and, if required, `TRADINGAGENTS_MODEL_API_KEY`.
+- **Classic:** saved provider keys are stored in `~/.tradingagents/.env` with user-only permissions where supported. Reports default to `~/.tradingagents/logs/`; run metadata defaults to `~/.tradingagents/runs/`. Running locally does not make hosted model or data requests offline.
+- **Network:** `trade-ui` binds to localhost by default. Use `trade-ui --port 9000` to change the port. [LAN mode](docs/lan-access.md) is for trusted networks only; v1 run creation and exact-run report reading still require localhost.
+
+## More
+
+[Installation, including macOS and Windows](docs/installation.md) · [Classic providers](docs/providers.md) · [Development and tests](docs/development.md)
