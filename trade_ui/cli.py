@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
+    from trade_ui.server.desktop_setup import DesktopSetup
+
 
 def _find_project_root() -> Path:
     """Find the tradingagents-ui project directory."""
@@ -34,7 +36,9 @@ def _get_lan_ip() -> str | None:
         return None
 
 
-def create_ui_app(static_dir: Path | None = None, *, auto_update_engine: bool = False) -> FastAPI:
+def create_ui_app(
+    static_dir: Path | None = None, *, auto_update_engine: bool = False, desktop_setup: DesktopSetup | None = None,
+) -> FastAPI:
     """Create FastAPI application with static assets mounted for the SPA."""
     from starlette.exceptions import HTTPException
     from starlette.staticfiles import StaticFiles
@@ -95,7 +99,7 @@ def create_ui_app(static_dir: Path | None = None, *, auto_update_engine: bool = 
                 response.headers["Cache-Control"] = "no-cache"
             return response
 
-    app = create_app(auto_update_engine=auto_update_engine)
+    app = create_app(auto_update_engine=auto_update_engine, desktop_setup=desktop_setup)
 
     # Legacy Streamlit health probe compatibility
     @app.get("/_stcore/health")

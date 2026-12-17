@@ -232,3 +232,24 @@ test('makes the initially missing engine available after a managed install witho
   await expect(page.getByRole('textbox', { name: 'Research question' })).toHaveValue('Retain the draft while installing');
   expect(checks).toBeGreaterThanOrEqual(2);
 });
+
+test('desktop first launch offers a no-key demo and enables real research after local setup', async ({ page }) => {
+  await page.route('**/api/engines', route => route.fulfill({
+    json: { research_v1: false, legacy: false, desktop_setup: true },
+  }));
+  await page.route('**/api/desktop/setup', async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { model: '', configured: false } });
+    expect(route.request().postDataJSON()).toEqual({ model: 'deepseek/deepseek-v4-flash', api_key: 'fixture-key' });
+    return route.fulfill({ json: { model: 'deepseek/deepseek-v4-flash', configured: true } });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Try demo' })).toBeVisible();
+  await page.getByText('Set up real research', { exact: true }).click();
+  await page.getByLabel('Model API key').fill('fixture-key');
+  await page.getByRole('button', { name: 'Save research setup' }).click();
+  await expect(page.getByRole('textbox', { name: 'Research question' })).toBeVisible();
+  await page.getByLabel('Ticker symbol', { exact: true }).fill('NVDA');
+  await page.getByRole('textbox', { name: 'Research question' }).fill('Summarize risks.');
+  await expect(page.getByRole('button', { name: 'Start research' })).toBeEnabled();
+  await expect(page.locator('body')).not.toContainText('fixture-key');
+});

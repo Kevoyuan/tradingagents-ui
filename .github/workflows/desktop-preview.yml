@@ -1,0 +1,74 @@
+name: macOS desktop download
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/desktop-preview.yml"
+      - "scripts/desktop/**"
+      - "frontend/**"
+      - "trade_ui/**"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+jobs:
+  apple-silicon:
+    runs-on: macos-15
+    permissions:
+      contents: read
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Confirm Apple Silicon and install build dependencies
+        run: |
+          test "$(uname -m)" = arm64
+          python -m pip install . "pyinstaller==6.19.0"
+      - name: Build and verify signed app and disk image
+        run: bash scripts/desktop/build-app.sh
+      - name: Test the actual downloaded bundle without node or python on PATH
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d)"
+          mkdir -p "$temp/empty-home"
+          ditto -x -k dist/desktop/TradingAgents-UI-macOS-arm64.zip "$temp"
+          app="$temp/TradingAgents UI.app"
+          codesign --verify --deep --strict "$app"
+          HOME="$temp/empty-home" PATH=/usr/bin:/bin TRADINGAGENTS_DESKTOP_TEST=1 \
+            "$app/Contents/MacOS/TradingAgents UI" >"$temp/url"
+          url="$(cat "$temp/url")"
+          if ! curl --noproxy '*' -fsS "$url" >"$temp/index"; then
+            cat "$temp/empty-home/Library/Application Support/TradingAgents UI/server.log"
+            exit 1
+          fi
+          grep -q '<title>TradingAgents UI</title>' "$temp/index"
+          asset="$(sed -nE 's#.*src="(/assets/[^"]+\.js)".*#\1#p' "$temp/index" | head -1)"
+          test -n "$asset"
+          curl --noproxy '*' -fsS "${url%/}$asset" >/dev/null
+          curl --noproxy '*' -fsS "${url}api/desktop/setup" | grep -q '"configured":false'
+          code="$(curl --noproxy '*' -sS -o "$temp/run.json" -w '%{http_code}' \
+            -H 'Content-Type: application/json' -d '{"ticker":"AAPL","engine":"legacy","use_stub":true}' "${url}api/runs")"
+          test "$code" = 201
+          run_id="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$temp/run.json")"
+          for i in {1..100}; do
+            if curl --noproxy '*' -fsS "${url}api/runs/$run_id" | grep -q '"status":"completed"'; then
+              echo "Bundled demo finished"
+              break
+            fi
+            test "$i" != 100
+            sleep .1
+          done
+          # A second launch must reopen the same local server.
+          duplicate="$(HOME="$temp/empty-home" PATH=/usr/bin:/bin TRADINGAGENTS_DESKTOP_TEST=1 \
+            "$app/Contents/MacOS/TradingAgents UI")"
+          test "$duplicate" = "$url"
+          hdiutil verify dist/desktop/TradingAgents-UI-macOS-arm64.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TradingAgents-UI-macOS-Apple-Silicon
+          path: dist/desktop/TradingAgents-UI-macOS-arm64.*
+          if-no-files-found: error

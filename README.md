@@ -10,6 +10,8 @@ A local research desk for [TradingAgents](https://github.com/TauricResearch/Trad
 
 ## Run it locally
 
+**Apple Silicon Mac:** see the [standalone desktop preview](docs/installation.md#standalone-apple-silicon-mac-app-preview) for a double-click install without Python or Node.
+
 ### Try the UI without an API key
 
 Install Git, [uv](https://docs.astral.sh/uv/) and Node.js 22+ (includes npm). On macOS or Linux:

@@ -6,9 +6,10 @@ import { ProviderCatalog, UserPreferencesResponse } from '../types';
 interface SettingsScreenProps {
   onNavigate: (path: string) => void;
   onClose?: () => void;
+  desktopSetup?: React.ReactNode;
 }
 
-export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onClose }) => {
+export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onClose, desktopSetup }) => {
   const { t } = useLocale();
   // Rendered as a modal drawer over the current screen. Closing returns to
   // whatever was behind it; onNavigate is the fallback for direct /settings hits.
@@ -341,6 +342,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
             ✕ {t(statusMessage)}
           </div>
         )}
+
+        {desktopSetup && <section className="border-b border-rule py-4">
+          <h2 className="mb-3 text-sm font-semibold">{t('Set up real research')}</h2>
+          {desktopSetup}
+        </section>}
 
         <form id="settings-form" onSubmit={handleSave} className="space-y-0">
           {/* Section 1: Analysis Parameters */}

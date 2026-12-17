@@ -1,4 +1,6 @@
 import { useLocale } from './lib/locale';
+import { localToday } from './lib/dates';
+import { DesktopSetupForm, DesktopWelcome } from './components/DesktopSetup';
 import React, { useEffect, useMemo, useState } from 'react';
 import { TopNavigation } from './components/TopNavigation';
 import { Masthead } from './components/Masthead';
@@ -16,7 +18,7 @@ import { useRunEvents } from './hooks/useRunEvents';
 import { AgentInfo, AgentStatus, StageInfo, TeamName, Verdict } from './types';
 
 // Default initial roster of 12 agents
-type EngineAvailability = { research_v1: boolean; legacy: boolean; research_auto_update?: boolean };
+type EngineAvailability = { research_v1: boolean; legacy: boolean; research_auto_update?: boolean; desktop_setup?: boolean };
 
 const INITIAL_ROSTER: { slug: string; name: string; team: TeamName }[] = [
   { slug: 'market', name: 'Market Analyst', team: 'analyst' },
@@ -395,6 +397,15 @@ export const App: React.FC = () => {
             fullReport={Boolean(researchMatch?.[2])}
             available={engines?.research_v1 ?? null}
             availabilityError={availabilityError}
+            onboarding={engines?.desktop_setup && !engines.research_v1 && !researchMatch ? (
+              <DesktopWelcome busy={isLoading || isRunActive} onSaved={() => {
+                setEngines(previous => previous ? { ...previous, research_v1: true } : previous);
+              }} onDemo={async () => {
+                const result = await startRun({ ticker: 'AAPL', tradeDate: localToday(), useStub: true, engine: 'legacy' });
+                if (result.conflict) throw new Error('busy');
+                setClassicMonitor(true);
+              }} />
+            ) : undefined}
             header={isResearchV1 ? header : null}
             events={events}
             elapsed={elapsedFormatted}
@@ -476,7 +487,10 @@ export const App: React.FC = () => {
 
       {/* Settings opens as a modal drawer over whatever is behind it, so a
           running analysis stays mounted and visible through the scrim. */}
-      {isSettings && <SettingsScreen onNavigate={navigate} onClose={() => navigate('/')} />}
+      {isSettings && <SettingsScreen onNavigate={navigate} onClose={() => navigate('/')}
+        desktopSetup={engines?.desktop_setup ? <DesktopSetupForm onSaved={() => {
+          setEngines(previous => previous ? { ...previous, research_v1: true } : previous);
+        }} /> : undefined} />}
     </div>
   );
 };

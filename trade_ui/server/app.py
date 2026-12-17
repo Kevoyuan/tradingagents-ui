@@ -9,15 +9,18 @@ from pathlib import Path
 
 from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from trade_ui.server.api import router
 from trade_ui.server.config import ServerSettings
+from trade_ui.server.desktop_setup import DesktopSetup
 from trade_ui.server.engine_updates import EngineUpdateManager
 from trade_ui.server.registry import RunRegistry
 
 
 def create_app(
     runs_dir: Path | str | None = None, use_stub: bool | None = None, *, auto_update_engine: bool = False,
+    desktop_setup: DesktopSetup | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application."""
     settings = ServerSettings(runs_dir=runs_dir, use_stub=use_stub)
@@ -25,7 +28,7 @@ def create_app(
     if auto_update_engine and not settings.use_stub and os.name == "posix":
         root = os.environ.get("TRADINGAGENTS_RESEARCH_ENGINE_DIR") or Path.home() / ".tradingagents" / "ui-engines"
         updater = EngineUpdateManager(Path(root), settings.research_cli)
-    registry = RunRegistry(settings=settings, updater=updater)
+    registry = RunRegistry(settings=settings, updater=updater, desktop_setup=desktop_setup)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -60,6 +63,9 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    if desktop_setup is not None:
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
 
     # Attach registry to application state
     app.state.settings = settings

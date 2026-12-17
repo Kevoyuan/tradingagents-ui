@@ -13,6 +13,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from trade_ui.server.config import ServerSettings
+from trade_ui.server.desktop_setup import DesktopSetup
 from trade_ui.server.engine_updates import EngineUpdateManager
 from trade_ui.server.event_bus import EventBus
 from trade_ui.server.models import RunConfig, RunHeader, RunReport, utc_now_iso
@@ -68,9 +69,11 @@ class RunRegistry:
 
     def __init__(
         self, settings: ServerSettings | None = None, updater: EngineUpdateManager | None = None,
+        desktop_setup: DesktopSetup | None = None,
     ) -> None:
         self.settings = settings or ServerSettings()
         self.updater = updater
+        self.desktop_setup = desktop_setup
         self.runs_dir = self.settings.runs_dir
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
@@ -178,8 +181,15 @@ class RunRegistry:
             f.write(header.model_dump_json(indent=2))
         temp_file.replace(run_file)
 
-    def _research_engine(self) -> tuple[Path, str] | None:
-        if self.settings.use_stub or not valid_model(self.settings.research_model, self.settings.research_base_url):
+    def _research_profile(self) -> tuple[str, dict[str, str]]:
+        if self.desktop_setup is not None:
+            return self.desktop_setup.snapshot()
+        return self.settings.research_model, {}
+
+    def _research_engine(self, model: str | None = None) -> tuple[Path, str] | None:
+        if model is None:
+            model, _ = self._research_profile()
+        if self.settings.use_stub or not valid_model(model, self.settings.research_base_url):
             return None
         path, version = self.updater.selected() if self.updater else (self.settings.research_cli, SUPPORTED_VERSION)
         if path and path.is_absolute() and path.is_file() and os.access(path, os.X_OK):
@@ -243,7 +253,8 @@ class RunRegistry:
 
             # Snapshot the versioned executable before allocating the run. A
             # later update can only affect the next run, not this snapshot.
-            research_engine = self._research_engine()
+            research_model, credentials = self._research_profile()
+            research_engine = self._research_engine(research_model)
             if config.engine is None:
                 engine = "research-v1" if research_engine and not config.use_stub else "legacy"
                 config = config.model_copy(update={"engine": engine})
@@ -310,8 +321,9 @@ class RunRegistry:
                 executable, version = research_engine
                 runner = ResearchCliRunner(
                     header, config, event_bus, cancel_token, on_header_update,
-                    self.settings.logs_dir, executable, self.settings.research_model,
+                    self.settings.logs_dir, executable, research_model,
                     self.settings.research_base_url, parent_markdown=parent_markdown, expected_version=version,
+                    credential_overrides=credentials,
                 )
             elif use_stub:
                 runner = StubRunner(

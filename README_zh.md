@@ -10,6 +10,8 @@
 
 ## 在本机运行
 
+**Apple 芯片 Mac：** 可用[独立桌面预览版](docs/installation.md#standalone-apple-silicon-mac-app-preview)，双击打开，不需要自行安装 Python 或 Node。
+
 ### 不用 Key，先试界面
 
 先装 Git、[uv](https://docs.astral.sh/uv/) 和 Node.js 22+（含 npm）。macOS 或 Linux：

@@ -65,6 +65,7 @@ const splitSources = (markdown: string) => {
 interface ResearchScreenProps {
   available: boolean | null;
   availabilityError: boolean;
+  onboarding?: React.ReactNode;
   header: RunHeader | null;
   selectedId?: string;
   fullReport?: boolean;
@@ -85,7 +86,7 @@ const Markdown = ({ children }: { children: string }) =>
   <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>{children}</ReactMarkdown>;
 
 export function ResearchScreen({
-  available, availabilityError, header, selectedId, fullReport, events, elapsed, busy, cancelling,
+  available, availabilityError, onboarding, header, selectedId, fullReport, events, elapsed, busy, cancelling,
   cancelError, activeAgent, onClassic, onCancel, onNavigate, onAdoptActive, onStart,
 }: ResearchScreenProps) {
   const { t, locale } = useLocale();
@@ -334,7 +335,7 @@ export function ResearchScreen({
             <div className="desk-grid" data-evidence={Boolean(sourcePanel)}>
             {(run || selectedId) && <div className="desk-center">{answer}</div>}
             {sourcePanel && <div className="desk-side">{sourcePanel}</div>}
-            <form onSubmit={start} className="desk-composer" aria-label={t("Research composer")}>
+            {onboarding || <form onSubmit={start} className="desk-composer" aria-label={t("Research composer")}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="desk-composer-title" htmlFor="research-question">{t("Research question")}</label>
                 {draft.parent && <button type="button" className={outline} onClick={() => setDraft(old => ({ ...old, parent: undefined }))}>{t("Clear context")}</button>}
@@ -377,7 +378,7 @@ export function ResearchScreen({
               <div className="desk-composer-footer"><button className={primary} type="submit" disabled={!available || busy || slotBusy || !draft.ticker.trim() || !draft.question.trim()}>
                 {busy ? t("Starting research…") : slotBusy ? t("Research already running") : t("Start research")}
               </button></div>
-            </form>
+            </form>}
             </div>
           </main>
         </div>

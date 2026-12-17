@@ -33,3 +33,26 @@ Double-click `scripts\launch-local-webapp.bat` inside the checkout after install
 Follow the provider and official TradingAgents v1 configuration in the [README](../README.md#enable-real-research). A model API key is needed for hosted models. To test a different configuration, stop the running UI first: reopening a launcher reuses its existing process and environment.
 
 After pulling changes to the frontend, run `bash scripts/build-frontend.sh` before restarting. The launcher avoids fetching dependencies and rebuilding existing assets on every start. Classic and Bedrock extras are installed separately; for example `uv pip install --python .venv/bin/python -e ".[bedrock]"`.
+
+## Standalone Apple Silicon Mac app (preview)
+
+The desktop CI workflow builds a DMG and ZIP from the same commit, with the
+Python runtime, built interface and official TradingAgents v1 binary included.
+Once the **macOS desktop download** check passes, download its
+**TradingAgents-UI-macOS-Apple-Silicon** artifact from that run, open the DMG,
+drag **TradingAgents UI** to **Applications**, and double-click it. The app
+opens your default browser to a local address; it does not depend on a hosted
+backend. No Git, Node.js, Python, npm or model API key is needed to try the demo.
+
+Choose **Try demo** for sample data, or **Set up real research** to configure
+DeepSeek, OpenAI or Anthropic. The key stays in an owner-readable file in your
+Mac user account and is passed only to its configured model run. Saving it does
+not run a paid query. The preview bundles a fixed v1 engine; the source
+launcher's npm-based automatic engine updates are not part of this package.
+
+The preview is ad-hoc signed, **not Apple-notarized**, and targets Apple Silicon
+only. A downloaded preview can trigger Gatekeeper. For a trusted build, use
+Apple's instructions to approve that one app in **System Settings → Privacy &
+Security** if macOS asks; do not turn off Gatekeeper. Broad distribution
+requires a Developer ID signing certificate and Apple notarization. Existing
+source installs and Intel Macs can still use the terminal instructions above.

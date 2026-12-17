@@ -99,6 +99,7 @@ class ResearchCliRunner:
         cancel_token: CancellationToken, on_header_update: Callable[[RunHeader], None],
         logs_dir: Path, executable: Path, model: str, base_url: str,
         *, parent_markdown: str | None = None, expected_version: str = SUPPORTED_VERSION,
+        credential_overrides: dict[str, str] | None = None,
     ) -> None:
         self.header, self.config, self.bus = header, config, event_bus
         self.cancel, self.save_header = cancel_token, on_header_update
@@ -106,6 +107,7 @@ class ResearchCliRunner:
         self.base_url = base_url
         self.parent_markdown = parent_markdown
         self.expected_version = expected_version
+        self.credential_overrides = credential_overrides or {}
         self.agents: dict[str, str] = {}
 
     def _state(self, status: RunStatus, error: str | None = None) -> None:
@@ -161,7 +163,8 @@ class ResearchCliRunner:
         command = [str(self.executable), f"--prompt={prompt}", "--json", f"--model={self.model}",
                    "--limit=question.time=8m", "--limit=question.tokens=200000"]
         with subprocess.Popen(
-            command, cwd=home, env=child_environment(home, self.model, self.base_url), stdin=subprocess.DEVNULL,
+            command, cwd=home, env={**child_environment(home, self.model, self.base_url), **self.credential_overrides},
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         ) as process:
             assert process.stdout is not None
