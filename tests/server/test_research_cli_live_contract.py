@@ -100,3 +100,16 @@ def test_actual_v1_cli_over_local_model(tmp_path, monkeypatch):
         finally:
             server.shutdown()
             thread.join(timeout=3)
+
+
+def test_published_engine_passes_managed_offline_probe(tmp_path):
+    from pathlib import Path
+
+    from trade_ui.server.engine_updates import EngineUpdateManager
+    from trade_ui.server.research_cli import SUPPORTED_VERSION
+
+    cli = os.getenv("TRADINGAGENTS_TEST_CLI")
+    if not cli:
+        pytest.skip("Set TRADINGAGENTS_TEST_CLI to the published executable.")
+    mgr = EngineUpdateManager(tmp_path / "engine", None)
+    assert mgr._probe(Path(cli).absolute(), SUPPORTED_VERSION)

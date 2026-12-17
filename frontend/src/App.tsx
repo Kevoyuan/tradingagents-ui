@@ -16,6 +16,8 @@ import { useRunEvents } from './hooks/useRunEvents';
 import { AgentInfo, AgentStatus, StageInfo, TeamName, Verdict } from './types';
 
 // Default initial roster of 12 agents
+type EngineAvailability = { research_v1: boolean; legacy: boolean; research_auto_update?: boolean };
+
 const INITIAL_ROSTER: { slug: string; name: string; team: TeamName }[] = [
   { slug: 'market', name: 'Market Analyst', team: 'analyst' },
   { slug: 'social', name: 'Social Analyst', team: 'analyst' },
@@ -58,7 +60,7 @@ export const App: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     return params.has('runId') || params.has('run');
   });
-  const [engines, setEngines] = useState<{ research_v1: boolean; legacy: boolean } | null>(null);
+  const [engines, setEngines] = useState<EngineAvailability | null>(null);
   const [availabilityError, setAvailabilityError] = useState(false);
   const [cancellingRunId, setCancellingRunId] = useState<string | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -66,14 +68,28 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const abort = new AbortController();
-    fetch('/api/engines', { signal: abort.signal })
-      .then(async (res) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = async (retries: number) => {
+      try {
+        const res = await fetch('/api/engines', { signal: abort.signal });
         if (!res.ok) throw new Error('Engine check failed');
-        const status = await res.json();
-        if (!abort.signal.aborted) setEngines(status);
-      })
-      .catch(() => { if (!abort.signal.aborted) setAvailabilityError(true); });
-    return () => abort.abort();
+        const status = await res.json() as EngineAvailability;
+        if (abort.signal.aborted) return;
+        setEngines(status);
+        setAvailabilityError(false);
+        // A first managed install happens off the startup path.
+        if (status.research_auto_update && !status.research_v1 && retries > 0) {
+          timer = setTimeout(() => { void refresh(retries - 1); }, 3000);
+        }
+      } catch {
+        if (!abort.signal.aborted) setAvailabilityError(true);
+      }
+    };
+    void refresh(60);
+    return () => {
+      abort.abort();
+      if (timer !== undefined) clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {

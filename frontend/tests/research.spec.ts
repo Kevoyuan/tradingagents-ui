@@ -218,3 +218,17 @@ test('keeps the selected research, its evidence, and a fresh composer accessible
   await expect(evidence).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('makes the initially missing engine available after a managed install without reloading', async ({ page }) => {
+  let checks = 0;
+  await page.route('**/api/engines', route => {
+    checks += 1;
+    return route.fulfill({ json: { research_v1: checks >= 2, legacy: true, research_auto_update: true } });
+  });
+  await page.goto('/');
+  await page.getByLabel('Ticker symbol', { exact: true }).fill('AAPL');
+  await page.getByRole('textbox', { name: 'Research question' }).fill('Retain the draft while installing');
+  await expect(page.getByRole('button', { name: 'Start research' })).toBeEnabled({ timeout: 8000 });
+  await expect(page.getByRole('textbox', { name: 'Research question' })).toHaveValue('Retain the draft while installing');
+  expect(checks).toBeGreaterThanOrEqual(2);
+});

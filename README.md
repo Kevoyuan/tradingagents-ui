@@ -36,6 +36,12 @@ Use **中文 / EN** in the top bar, or switch the interface language in **Settin
 
 **Just looking?** Skip the CLI and API keys. Run `trade-ui` and open **Classic mode** to try its mock-data demo or read existing reports.
 
+### Keep the v1 research engine updated
+
+On macOS or Linux, start the UI with `trade-ui --auto-update-engine`, or set `TRADINGAGENTS_RESEARCH_AUTO_UPDATE=1` in the environment used by your launcher. The option requires npm and is off unless enabled. It checks the official `@tauric/tradingagents` npm package at startup and every 24 hours while the local UI is running. It never updates the Python Classic engine or the UI itself.
+
+The updater stages a newer stable v1 release without npm install scripts, checks its JSONL output against an offline model fixture (no API keys or paid calls), and uses it only for **new** research runs. Existing runs, archives, and your manually installed CLI stay untouched. Failed, incompatible, prerelease, and v2 updates do not replace the working engine. Managed versions are stored separately in `~/.tradingagents/ui-engines` by default; set `TRADINGAGENTS_RESEARCH_ENGINE_DIR` to place them on another drive. Reopen with `--no-update` (or disable the environment flag) to use the original CLI again. Auto-update is not enabled for LAN launches.
+
 ## From a question to a report
 
 | What you want to do | Where to do it |

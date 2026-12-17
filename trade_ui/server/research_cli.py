@@ -98,13 +98,14 @@ class ResearchCliRunner:
         self, header: RunHeader, config: RunConfig, event_bus: EventBus,
         cancel_token: CancellationToken, on_header_update: Callable[[RunHeader], None],
         logs_dir: Path, executable: Path, model: str, base_url: str,
-        *, parent_markdown: str | None = None,
+        *, parent_markdown: str | None = None, expected_version: str = SUPPORTED_VERSION,
     ) -> None:
         self.header, self.config, self.bus = header, config, event_bus
         self.cancel, self.save_header = cancel_token, on_header_update
         self.logs_dir, self.executable, self.model = logs_dir, executable, model
         self.base_url = base_url
         self.parent_markdown = parent_markdown
+        self.expected_version = expected_version
         self.agents: dict[str, str] = {}
 
     def _state(self, status: RunStatus, error: str | None = None) -> None:
@@ -209,9 +210,9 @@ class ResearchCliRunner:
                     event = frame["event"]
                     kind = event.get("type")
                     if kind == "session.started":
-                        if event.get("version") != SUPPORTED_VERSION:
+                        if event.get("version") != self.expected_version:
                             raise ResearchCliError(
-                                f"Install the verified TradingAgents CLI version {SUPPORTED_VERSION}."
+                                f"Install the verified TradingAgents CLI version {self.expected_version}."
                             )
                         supported = True
                     elif not supported:

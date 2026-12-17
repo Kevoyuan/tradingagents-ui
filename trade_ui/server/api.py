@@ -58,8 +58,11 @@ def _run_for_client(run: RunHeader, request: Request) -> RunHeader:
 def available_engines(request: Request) -> dict[str, bool]:
     """Describe the opt-in v1 engine without exposing local paths or credentials."""
     registry = get_registry(request)
-    return {"research_v1": _is_local(request) and registry.research_available,
-            "legacy": registry.legacy_available}
+    local = _is_local(request)
+    status = {"research_v1": local and registry.research_available, "legacy": registry.legacy_available}
+    if local and registry.updater is not None:
+        status["research_auto_update"] = True
+    return status
 
 
 @router.post("/runs", status_code=status.HTTP_201_CREATED)

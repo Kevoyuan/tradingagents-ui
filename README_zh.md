@@ -36,6 +36,12 @@ trade-ui
 
 **只想看看界面？** 不用装 CLI 或配 API Key，直接运行 `trade-ui`，进入 **Classic mode** 试用模拟数据或查看已有报告。
 
+### 自动更新 v1 研究引擎
+
+macOS 或 Linux 可以用 `trade-ui --auto-update-engine` 开启，也可以在启动器的环境中设置 `TRADINGAGENTS_RESEARCH_AUTO_UPDATE=1`。需要 npm，默认不开启。开启后，应用启动时以及运行期间每 24 小时检查一次官方 npm 包 `@tauric/tradingagents`。只更新 v1 研究引擎，不更新 UI 本身或 Classic Python 引擎。
+
+新版先独立安装，跳过 npm 安装脚本，再用本地模拟模型跑一次 JSONL 兼容性检查，不使用真实 API Key 或付费调用。只有通过检查才供**新任务**使用，已运行的任务、报告和手动安装的 CLI 都不动。检查失败、不兼容、预发布或 v2 都不会替换当前引擎。托管版本默认保存在 `~/.tradingagents/ui-engines`，可通过 `TRADINGAGENTS_RESEARCH_ENGINE_DIR` 指到外置盘。重新用 `--no-update` 启动，或取消环境变量，就会使用原先的手动安装版本。局域网模式不启用自动更新。
+
 ## 从问题到报告
 
 | 我想做什么 | 在哪操作 |

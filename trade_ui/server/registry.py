@@ -13,9 +13,10 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from trade_ui.server.config import ServerSettings
+from trade_ui.server.engine_updates import EngineUpdateManager
 from trade_ui.server.event_bus import EventBus
 from trade_ui.server.models import RunConfig, RunHeader, RunReport, utc_now_iso
-from trade_ui.server.research_cli import FRAME_BYTES, ResearchCliRunner, valid_model
+from trade_ui.server.research_cli import FRAME_BYTES, SUPPORTED_VERSION, ResearchCliRunner, valid_model
 from trade_ui.server.runner import CancellationToken, StubRunner, UpstreamRunner
 from tradingagents_compat import tradingagents_compatibility
 
@@ -65,8 +66,11 @@ class ActiveRun:
 class RunRegistry:
     """Registry managing run lifecycle, single active constraint, and disk index."""
 
-    def __init__(self, settings: ServerSettings | None = None) -> None:
+    def __init__(
+        self, settings: ServerSettings | None = None, updater: EngineUpdateManager | None = None,
+    ) -> None:
         self.settings = settings or ServerSettings()
+        self.updater = updater
         self.runs_dir = self.settings.runs_dir
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
@@ -174,12 +178,17 @@ class RunRegistry:
             f.write(header.model_dump_json(indent=2))
         temp_file.replace(run_file)
 
+    def _research_engine(self) -> tuple[Path, str] | None:
+        if self.settings.use_stub or not valid_model(self.settings.research_model, self.settings.research_base_url):
+            return None
+        path, version = self.updater.selected() if self.updater else (self.settings.research_cli, SUPPORTED_VERSION)
+        if path and path.is_absolute() and path.is_file() and os.access(path, os.X_OK):
+            return path, version
+        return None
+
     @property
     def research_available(self) -> bool:
-        path = self.settings.research_cli
-        return bool(not self.settings.use_stub and path and path.is_absolute() and path.is_file()
-                    and os.access(path, os.X_OK)
-                    and valid_model(self.settings.research_model, self.settings.research_base_url))
+        return self._research_engine() is not None
 
     @property
     def legacy_available(self) -> bool:
@@ -232,8 +241,11 @@ class RunRegistry:
                     raise RunConflictError(f"A run is already active: {self.active_run.run_id}")
                 self.active_run = None
 
+            # Snapshot the versioned executable before allocating the run. A
+            # later update can only affect the next run, not this snapshot.
+            research_engine = self._research_engine()
             if config.engine is None:
-                engine = "research-v1" if self.research_available and not config.use_stub else "legacy"
+                engine = "research-v1" if research_engine and not config.use_stub else "legacy"
                 config = config.model_copy(update={"engine": engine})
             if config.parent_run_id is not None and config.engine != "research-v1":
                 raise ValueError("A follow-up requires the TradingAgents v1 research engine.")
@@ -244,7 +256,7 @@ class RunRegistry:
             trade_date = config.trade_date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
             ticker = config.ticker
             if config.engine == "research-v1":
-                if not self.research_available or config.use_stub:
+                if research_engine is None or config.use_stub:
                     raise ResearchUnavailableError("TradingAgents v1 is not configured for this run.")
                 ticker = ticker.strip().upper()
                 if not RESEARCH_TICKER.fullmatch(ticker):
@@ -294,11 +306,12 @@ class RunRegistry:
 
             use_stub = config.use_stub or self.settings.use_stub
             if config.engine == "research-v1":
-                assert self.settings.research_cli is not None
+                assert research_engine is not None
+                executable, version = research_engine
                 runner = ResearchCliRunner(
                     header, config, event_bus, cancel_token, on_header_update,
-                    self.settings.logs_dir, self.settings.research_cli, self.settings.research_model,
-                    self.settings.research_base_url, parent_markdown=parent_markdown,
+                    self.settings.logs_dir, executable, self.settings.research_model,
+                    self.settings.research_base_url, parent_markdown=parent_markdown, expected_version=version,
                 )
             elif use_stub:
                 runner = StubRunner(
