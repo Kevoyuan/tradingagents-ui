@@ -11,7 +11,7 @@ This document tracks compatibility between `tradingagents-ui` and the upstream [
 
 | TradingAgents Version | Status | CI Contract Suite | Notes |
 |-----------------------|--------|-------------------|-------|
-| `v0.5.0` (Pinned) | Supported & Pinned | Passing | Target installed by default. The pin moved here from `v0.3.1` after the contract suite and the app's own tests passed against it. |
+| `v0.5.0` (Pinned) | Supported & Pinned | Passing | Optional Classic engine, installed with the `legacy` extra. The pin moved here from `v0.3.1` after the contract suite and the app's own tests passed against it. |
 | `v0.3.1` (Previous) | Unsupported | Not run in CI | Superseded target. `tradingagents_compatibility()` now reports it as too old, and the app's own suite no longer runs against it. |
 
 Supported range: `>=0.5.0,<0.6`. The range is defined once in

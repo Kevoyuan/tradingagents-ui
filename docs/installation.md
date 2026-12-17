@@ -2,7 +2,7 @@
 
 ## One-command quick start
 
-On macOS or glibc Linux (arm64 or x86_64), paste into Terminal:
+On macOS or glibc Linux (arm64 or x86_64), paste into a Bash or Zsh terminal:
 
 ```bash
 (p="$(mktemp)" && trap 'rm -f -- "$p"' EXIT && curl -fsSL https://raw.githubusercontent.com/Kevoyuan/tradingagents-ui/main/scripts/quickstart.sh -o "$p" && bash "$p")
@@ -46,15 +46,36 @@ Double-click `scripts\launch-local-webapp.bat` inside the checkout after install
 
 ## Enable real research
 
-Follow the provider and official TradingAgents v1 configuration in the [README](../README.md#enable-real-research-in-a-source-checkout). A model API key is needed for hosted models. To test a different configuration, stop the running UI first: reopening a launcher reuses its existing process and environment.
+On a one-command or standalone desktop launch, set up Research v1 in the browser with DeepSeek, OpenAI, or Anthropic. A hosted model requires a matching model ID and API key. The key is not sent until you run research. The browser setup does not configure the optional Tauric data key.
 
-After pulling changes to the frontend, run `bash scripts/build-frontend.sh` before restarting. The launcher avoids fetching dependencies and rebuilding existing assets on every start. Classic and Bedrock extras are installed separately; for example `uv pip install --python .venv/bin/python -e ".[bedrock]"`.
+For a **source checkout** on macOS or Linux, install the pinned engine and configure the provider in the launch environment. For example, with `DEEPSEEK_API_KEY` already set:
+
+```bash
+npm install -g @tauric/tradingagents@1.0.3
+export TRADINGAGENTS_RESEARCH_CLI="$(command -v tradingagents)"
+export TRADINGAGENTS_RESEARCH_MODEL="deepseek/deepseek-v4-flash"
+./run.sh
+```
+
+Set `TAURIC_API_KEY` in the same launch environment if you use Tauric data. For an OpenAI-compatible provider, use `openai-compatible/model-id` with `TRADINGAGENTS_RESEARCH_BASE_URL` and, if required, `TRADINGAGENTS_MODEL_API_KEY`. Research v1 does not read the Classic credential file or reuse a TradingAgents login. Stop any running server before testing a different startup environment: launchers may reuse the existing server.
+
+### Optional v1 engine updates
+
+Source installs on macOS and Linux can opt in with `trade-ui --auto-update-engine` or `TRADINGAGENTS_RESEARCH_AUTO_UPDATE=1`. With npm available, the updater checks the official package on startup and every 24 hours while running. It stages newer stable v1 versions without npm install scripts, verifies them with an offline JSONL fixture, and activates only compatible versions for future runs. Failures leave the working engine in place. It does not update the UI, Classic, or active research runs. It is not available for LAN, one-command, or standalone desktop launches.
+
+Managed versions default to `~/.tradingagents/ui-engines`; set `TRADINGAGENTS_RESEARCH_ENGINE_DIR` to change the location. Use `--no-update` or disable the environment flag to return to the original CLI.
+
+### Classic engine
+
+Reading existing Classic reports does not require the Python engine. To run the original five-stage pipeline, install the optional extra in a source checkout with `uv pip install --python .venv/bin/python -e ".[legacy]"` (pinned upstream v0.5.0). Configure Classic providers in **Settings**. The Bedrock extra is separate: `uv pip install --python .venv/bin/python -e ".[bedrock]"`.
+
+After pulling frontend changes, run `bash scripts/build-frontend.sh` before restarting the source server.
 
 ## Standalone Apple Silicon Mac app (preview)
 
 The desktop CI workflow builds a DMG and ZIP from the same commit, with the
 Python runtime, built interface and official TradingAgents v1 binary included.
-Once the **macOS desktop download** check passes, download its
+Open the [macOS desktop download workflow](https://github.com/Kevoyuan/tradingagents-ui/actions/workflows/desktop-preview.yml) and pick a successful preview build. Sign in to GitHub to download its
 **TradingAgents-UI-macOS-Apple-Silicon** artifact from that run, open the DMG,
 drag **TradingAgents UI** to **Applications**, and double-click it. The app
 opens your default browser to a local address; it does not depend on a hosted
