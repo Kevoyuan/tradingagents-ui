@@ -71,12 +71,12 @@ test('shows cancellation as pending until the server confirms the run stopped', 
     return route.fulfill({ json: { status: 'cancelling' } });
   });
   await page.goto('/?runId=research-fixture');
-  await expect(page.getByRole('status')).toContainText('Evidence analyst');
+  await expect(page.getByRole('region', { name: 'Research run' }).getByRole('status')).toContainText('Evidence analyst');
   await page.getByRole('button', { name: 'Cancel research' }).click();
-  await expect(page.getByRole('status')).toContainText('Cancellation requested');
+  await expect(page.getByRole('region', { name: 'Research run' }).getByRole('status')).toContainText('Cancellation requested');
   expect(cancelRequested).toBe(true);
   cancelled = true;
-  await expect(page.getByRole('status')).toContainText('Research cancelled');
+  await expect(page.getByRole('region', { name: 'Research run' }).getByRole('status')).toContainText('Research cancelled');
 });
 
 test('keeps the composer available on a narrow screen without a configured engine', async ({ page }) => {
