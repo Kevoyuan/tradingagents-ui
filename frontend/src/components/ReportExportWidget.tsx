@@ -75,22 +75,22 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
   };
 
   const handleOpenHtml = () => {
-    window.open(`/api/reports/${encodeURIComponent(ticker)}/${encodeURIComponent(date)}/export`, '_blank');
+    window.open(`/api/reports/${encodeURIComponent(ticker)}/${encodeURIComponent(date)}/export`, '_blank', 'noopener');
   };
 
   return (
     <div
-      className="flex flex-col sm:flex-row sm:items-center gap-3"
+      className="flex min-w-0 flex-wrap items-center gap-2"
       data-testid="export-widget"
       aria-label="Report Export"
     >
       {/* State 1: Ready - open cached HTML */}
       {status.state === 'ready' && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleOpenHtml}
-            className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase bg-ink text-paper py-2 px-4 cursor-pointer hover:bg-ink-2 transition-colors border border-ink"
+            className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase rounded-md min-h-11 bg-[#226044] text-white py-2 px-4 cursor-pointer hover:bg-[#194d36] transition-colors border border-[#226044]"
             data-testid="open-export-button"
           >
             Open HTML Report ↗
@@ -109,7 +109,7 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
 
       {/* State 2: Running */}
       {status.state === 'running' && (
-        <div className="flex items-center gap-2.5 text-xs text-mut font-semibold tracking-[0.08em] uppercase py-2 px-3 border border-rule bg-page" data-testid="export-running">
+        <div className="flex items-center gap-2.5 text-xs text-mut font-semibold tracking-[0.08em] uppercase py-2 px-3 border border-rule bg-page" role="status" data-testid="export-running">
           <span className="inline-block w-2.5 h-2.5 border-2 border-mut border-t-transparent rounded-full animate-spin"></span>
           <span>Generating HTML...</span>
         </div>
@@ -121,7 +121,7 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
           type="button"
           onClick={handleStartExport}
           disabled={isSubmitting}
-          className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase bg-transparent border border-ink text-ink py-2 px-4 cursor-pointer hover:bg-ink hover:text-paper transition-colors disabled:opacity-50"
+          className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase rounded-md min-h-11 bg-transparent border border-[#226044] text-[#226044] py-2 px-4 cursor-pointer hover:bg-ink hover:text-paper transition-colors disabled:opacity-50"
           data-testid="export-button"
         >
           {isSubmitting ? 'Starting...' : 'Export HTML'}
@@ -131,13 +131,13 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
       {/* State 4: Failed with error (Reading is never broken) */}
       {status.state === 'failed' && (
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2" data-testid="export-failed">
-          <div className="text-xs text-sell font-medium px-2 py-1 bg-sell/10 border border-sell/30">
+          <div role="alert" className="min-w-0 break-words text-xs text-sell font-medium px-2 py-1 bg-sell/10 border border-sell/30">
             Export failed: {status.error || 'Unknown error'}
           </div>
           <button
             type="button"
             onClick={handleStartExport}
-            className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase bg-transparent border border-ink text-ink py-1.5 px-3 cursor-pointer hover:bg-ink hover:text-paper transition-colors"
+            className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase rounded-md min-h-11 bg-transparent border border-[#226044] text-[#226044] py-1.5 px-3 cursor-pointer hover:bg-ink hover:text-paper transition-colors"
             data-testid="retry-export-button"
           >
             Retry

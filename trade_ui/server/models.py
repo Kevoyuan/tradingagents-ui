@@ -55,6 +55,7 @@ class RunConfig(BaseModel):
     use_stub: bool = False
     engine: Literal["legacy", "research-v1"] | None = None
     question: str | None = Field(default=None, max_length=4000)
+    parent_run_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{8}$")
     step_delay: float = 0.0
     config: dict[str, Any] = Field(default_factory=dict)
 
@@ -73,6 +74,14 @@ class RunHeader(BaseModel):
     stats: dict[str, Any] | None = None
     verdict: dict[str, Any] | None = None
     error: dict[str, Any] | None = None
+
+
+class RunReport(BaseModel):
+    """The archived Markdown for exactly one TradingAgents v1 run."""
+
+    run_id: str
+    markdown: str
+    complete: bool
 
 
 class VerdictPayload(BaseModel):

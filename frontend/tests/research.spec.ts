@@ -52,7 +52,7 @@ test('submits the question and puts the sourced answer before downloads', async 
   const received = page.waitForEvent('download');
   await download.click();
   expect((await received).suggestedFilename()).toBe('AAPL-2026-12-10-research.md');
-  await expect(page.getByRole('link', { name: 'View archived report' })).toHaveAttribute('href', '/reports/AAPL/2026-12-10');
+  await expect(page.getByRole('link', { name: 'View archived report' })).toHaveAttribute('href', '/research/research-fixture/report');
 });
 
 test('shows cancellation as pending until the server confirms the run stopped', async ({ page }) => {
@@ -104,8 +104,69 @@ test('labels an incomplete result and does not invent sources', async ({ page })
     ].map((e, i) => 'data: ' + JSON.stringify({ ...e, run_id: active.run_id, seq: i + 1 }) + '\n\n').join(''),
   }));
   await page.goto('/?runId=research-fixture');
-  await expect(page.getByRole('status')).toContainText('Partial research');
+  await expect(page.getByRole('region', { name: 'Research run' }).getByRole('status')).toContainText('Partial research');
   await expect(page.getByRole('alert')).toContainText('Research limit reached');
   await expect(page.getByRole('heading', { name: 'Partial answer' })).toBeVisible();
   await expect(page.getByText('No source list was returned for this answer.')).toBeVisible();
+});
+
+test('opens the exact saved report for same-day questions and keeps a draft across full report navigation', async ({ page }) => {
+  const prior = { ...active, run_id: '11111111', config: { engine: 'research-v1', question: 'Margins and revenue?' }, status: 'completed' };
+  const sibling = { ...prior, run_id: '22222222', config: { ...prior.config, question: 'Which supply risks?' } };
+  await page.route(/\/api\/runs$/, route => route.fulfill({ json: [sibling, prior] }));
+  for (const [run, markdown] of [[prior, 'Exact margin answer\n\n## Sources\n\n- Margin filing'], [sibling, 'Exact risk answer']] as const) {
+    await page.route('**/api/runs/' + run.run_id, route => route.fulfill({ json: run }));
+    await page.route('**/api/runs/' + run.run_id + '/report', route => route.fulfill({ json: { run_id: run.run_id, complete: true, markdown } }));
+    await page.route('**/api/runs/' + run.run_id + '/events?*', route => route.fulfill({ contentType: 'text/event-stream', body: '' }));
+  }
+  await page.goto('/');
+  await page.getByLabel('Search by ticker or question').fill('margins');
+  await expect(page.getByRole('link', { name: /supply risks/i })).toHaveCount(0);
+  await page.getByRole('link', { name: /margins and revenue/i }).click();
+  await expect(page.getByText('Exact margin answer')).toBeVisible();
+  await page.getByRole('link', { name: 'Check evidence' }).click();
+  await expect(page.locator('#research-sources')).toBeFocused();
+  await page.getByRole('textbox', { name: 'Research question' }).fill('Keep my draft.');
+  await page.getByRole('link', { name: 'View archived report' }).click();
+  await expect(page.getByTestId('research-full-report')).toContainText('Exact margin answer');
+  await page.reload();
+  await expect(page.getByTestId('research-full-report')).toContainText('Exact margin answer');
+  await page.getByRole('link', { name: /back to research/i }).click();
+  await expect(page.getByRole('textbox', { name: 'Research question' })).toHaveValue('Keep my draft.');
+  await page.getByLabel('Search by ticker or question').fill('supply');
+  await page.getByRole('link', { name: /which supply risks/i }).click();
+  await expect(page.getByText('Exact risk answer')).toBeVisible();
+  await expect(page.getByText('Exact margin answer')).toHaveCount(0);
+});
+
+test('rerun omits context while a follow-up submits the chosen run ID and preserves its parameters', async ({ page }) => {
+  const prior = { ...active, run_id: '11111111', config: { engine: 'research-v1', question: 'How did margins change?' }, status: 'completed' };
+  const child = { ...prior, run_id: '22222222' };
+  const posted: Array<Record<string, unknown>> = [];
+  await page.route(/\/api\/runs$/, async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [prior] });
+    posted.push(route.request().postDataJSON());
+    if (posted.length === 1) return route.fulfill({ status: 422, json: { detail: 'Keep this example draft' } });
+    return route.fulfill({ status: 201, json: child });
+  });
+  await page.route('**/api/runs/' + prior.run_id, route => route.fulfill({ json: prior }));
+  await page.route('**/api/runs/' + child.run_id, route => route.fulfill({ json: child }));
+  await page.route('**/api/runs/*/events?*', route => route.fulfill({ contentType: 'text/event-stream', body: '' }));
+  await page.route('**/api/runs/*/report', route => {
+    const run_id = route.request().url().split('/').at(-2);
+    return route.fulfill({ json: { run_id, complete: true, markdown: 'Answer for this run.' } });
+  });
+  await page.goto('/research/' + prior.run_id);
+  await page.getByRole('button', { name: 'Rerun' }).click();
+  await expect(page.getByRole('textbox', { name: 'Research question' })).toHaveValue(prior.config.question);
+  await page.getByRole('button', { name: 'Start research' }).click();
+  await expect(page.getByRole('alert')).toContainText('Keep this example draft');
+  expect(posted[0]).toMatchObject({ ticker: 'AAPL', trade_date: '2026-12-10', question: prior.config.question });
+  expect(posted[0]).not.toHaveProperty('parent_run_id');
+  await page.getByRole('button', { name: 'Follow up' }).click();
+  await expect(page.getByText(/Using run 11111111/)).toBeVisible();
+  await page.getByRole('textbox', { name: 'Research question' }).fill('Why?');
+  await page.getByRole('button', { name: 'Start research' }).click();
+  await expect(page).toHaveURL(/\/research\/22222222/);
+  expect(posted[1]).toMatchObject({ ticker: 'AAPL', trade_date: '2026-12-10', question: 'Why?', parent_run_id: '11111111' });
 });

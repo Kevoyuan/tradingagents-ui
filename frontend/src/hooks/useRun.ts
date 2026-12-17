@@ -6,7 +6,8 @@ export function useRun(initialRunId?: string | null) {
     if (initialRunId) return initialRunId;
     // Check URL parameters
     const params = new URLSearchParams(window.location.search);
-    return params.get('runId') || params.get('run') || null;
+    const researchId = window.location.pathname.match(/^\/research\/([a-zA-Z0-9_-]+)(?:\/report)?\/?$/)?.[1];
+    return researchId || params.get('runId') || params.get('run') || null;
   });
 
   const [header, setHeader] = useState<RunHeader | null>(null);
@@ -66,7 +67,7 @@ export function useRun(initialRunId?: string | null) {
 
   // Keep URL query param in sync
   useEffect(() => {
-    if (runId) {
+    if (runId && !window.location.pathname.startsWith('/research/')) {
       const url = new URL(window.location.href);
       if (url.searchParams.get('runId') !== runId) {
         url.searchParams.set('runId', runId);
@@ -80,6 +81,7 @@ export function useRun(initialRunId?: string | null) {
     ticker: string;
     engine?: 'legacy' | 'research-v1';
     question?: string;
+    parentRunId?: string;
     tradeDate?: string;
     useStub?: boolean;
     stepDelay?: number;
@@ -101,6 +103,7 @@ export function useRun(initialRunId?: string | null) {
           ticker: params.ticker,
           engine: params.engine,
           question: params.question,
+          parent_run_id: params.parentRunId,
           trade_date: params.tradeDate || new Date().toISOString().split('T')[0],
           use_stub: params.useStub !== undefined ? params.useStub : false,
           step_delay: params.stepDelay !== undefined ? params.stepDelay : 0.0,
@@ -120,7 +123,7 @@ export function useRun(initialRunId?: string | null) {
         if (activeId) {
           setRunId(activeId);
           await fetchRunHeader(activeId);
-          return { run_id: activeId, status: 'running' };
+          return { run_id: activeId, status: 'running', conflict: true };
         }
         throw new Error(data.detail?.message || 'A run is already active');
       }

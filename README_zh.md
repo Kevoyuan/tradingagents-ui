@@ -20,7 +20,7 @@ export TRADINGAGENTS_RESEARCH_MODEL="deepseek/deepseek-v4-flash"
 trade-ui
 ```
 
-在首页 **Research desk** 输入问题和股票代码，也可以点示例填入问题。运行中可看进度、取消；结果先显示答案和来源，可下载 Markdown 或打开归档。研究报告不生成旧版 Buy/Sell 判定，也不会下单或同步账号。达到限制但已生成的答案会明确标为部分结果。
+在首页 **Research desk** 输入问题和股票代码，也可以点示例填入问题。运行中可看进度、取消；结果先显示答案和来源。研究历史可按 ticker 或问题精确找回每次运行，即使标的与截止日期相同。**Rerun** 仅带回原问题和参数；**Follow up** 以选中的已完成报告作为有限参考上下文。完整研究报告可下载 Markdown。研究报告不生成旧版 Buy/Sell 判定，也不会下单或同步账号。达到限制但已生成的答案会明确标为部分结果。
 日期只是交给引擎的研究截止提示，不等于真实历史回测。
 旧报告可直接阅读；在 **Classic mode** 里可以试跑模拟数据。如需运行旧版 Python 五阶段流程，安装
 `uv pip install -e ".[legacy]"`。完整配置见[英文接入说明](README.md#tradingagents-v1-research-recommended)。
@@ -76,12 +76,9 @@ open "TradingAgents UI.app"
 
 ## 第一次运行
 
-1. 打开 **Settings**（左侧栏的齿轮），选择 LLM Provider 和模型。
-2. 输入 Provider API Key。保存的 Key 会写入 `~/.tradingagents/.env`。
-3. 设置股票代码（如 `NVDA`、`BTC-USD`）、交易日期、输出语言、分析师团队和研究深度。
-4. 点击右上角的 **New Run**，确认代码与日期后点击 **Start Run**。
+默认进入 **Research desk**。按上方的 v1 接入说明配置 CLI 后，输入标的与问题，点击 **Start research**。v1 发起运行和按次读取报告仅限 localhost。
 
-Monitor 页面会实时显示 Agent 进度、流式消息、工具调用、Token 消耗和报告章节。完成后的报告可在 **Reports** 中继续查看。
+如果要运行旧版 Python 五阶段流程，从 **Classic mode** 进入，再在 **Settings** 配置模型和 API Key。旧版特别渲染、图表、可折叠章节和主题 HTML 导出仍保留。
 
 ## 界面截图
 

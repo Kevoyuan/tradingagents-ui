@@ -100,6 +100,23 @@ test.describe('Report Screen', () => {
     setupSyntheticReport(testLogsDir);
   });
 
+  test('keeps the existing report outline and export usable at 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/reports/SYNTHETIC/2026-05-20');
+    const toggle = page.getByTestId('report-outline-toggle');
+    await expect(page.getByTestId('report-toc')).not.toBeVisible();
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await page.getByTestId('toc-collapse-all').click();
+    const agent = page.getByTestId('toc-agent-portfolio-decision');
+    await agent.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('agent-block-content-portfolio-decision')).toBeVisible();
+    await expect(page.getByTestId('export-widget')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
   test('(a) synthetic report trap - UI asserts Underweight, not BUY', async ({ page }) => {
     // Navigate directly to the report detail screen for the synthetic report
     await page.goto('/reports/SYNTHETIC/2026-05-20');

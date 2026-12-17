@@ -14,12 +14,14 @@ from pathlib import Path
 
 from trade_ui.server.config import ServerSettings
 from trade_ui.server.event_bus import EventBus
-from trade_ui.server.models import RunConfig, RunHeader, utc_now_iso
-from trade_ui.server.research_cli import ResearchCliRunner, valid_model
+from trade_ui.server.models import RunConfig, RunHeader, RunReport, utc_now_iso
+from trade_ui.server.research_cli import FRAME_BYTES, ResearchCliRunner, valid_model
 from trade_ui.server.runner import CancellationToken, StubRunner, UpstreamRunner
 from tradingagents_compat import tradingagents_compatibility
 
 logger = logging.getLogger(__name__)
+RESEARCH_RUN_ID = re.compile(r"[a-f0-9]{8}")
+RESEARCH_TICKER = re.compile(r"[A-Z0-9][A-Z0-9._^=-]{0,31}")
 
 
 class ResearchUnavailableError(ValueError):
@@ -183,6 +185,45 @@ class RunRegistry:
     def legacy_available(self) -> bool:
         return self.settings.use_stub or tradingagents_compatibility().compatible
 
+    def _research_result(self, run_id: str) -> tuple[RunHeader, RunReport] | None:
+        """Read a terminal run's own archive; never guess based on ticker/date alone."""
+        if not RESEARCH_RUN_ID.fullmatch(run_id):
+            return None
+        try:
+            root = self.runs_dir.resolve()
+            run_file = root / run_id / "run.json"
+            if run_file.resolve() != run_file or not run_file.is_file():
+                return None
+            header = RunHeader.model_validate_json(run_file.read_bytes())
+            if (
+                header.run_id != run_id
+                or header.config.get("engine") != "research-v1"
+                or header.status not in {"completed", "failed"}
+                or not RESEARCH_TICKER.fullmatch(header.ticker)
+                or date.fromisoformat(header.trade_date).isoformat() != header.trade_date
+            ):
+                return None
+            report_file = (
+                self.settings.logs_dir.resolve() / header.ticker / header.trade_date
+                / "reports" / f"research-v1-{run_id}.md"
+            )
+            if report_file.resolve() != report_file or not report_file.is_file():
+                return None
+            with report_file.open("rb") as handle:
+                content = handle.read(2 * FRAME_BYTES + 1)
+            if len(content) > 2 * FRAME_BYTES:
+                return None
+            markdown = content.decode("utf-8")
+            if not markdown.strip():
+                return None
+        except (OSError, RuntimeError, ValueError):
+            return None
+        return header, RunReport(run_id=run_id, markdown=markdown, complete=header.status == "completed")
+
+    def get_run_report(self, run_id: str) -> RunReport | None:
+        result = self._research_result(run_id)
+        return result[1] if result is not None else None
+
     def start_run(self, config: RunConfig) -> RunHeader:
         """Start a new run, enforcing single active run constraint."""
         with self._lock:
@@ -194,6 +235,8 @@ class RunRegistry:
             if config.engine is None:
                 engine = "research-v1" if self.research_available and not config.use_stub else "legacy"
                 config = config.model_copy(update={"engine": engine})
+            if config.parent_run_id is not None and config.engine != "research-v1":
+                raise ValueError("A follow-up requires the TradingAgents v1 research engine.")
             if config.engine == "legacy" and not (self.settings.use_stub or config.use_stub or self.legacy_available):
                 raise ResearchUnavailableError(
                     "Configure TradingAgents v1 or install the optional classic engine with pip install '.[legacy]'."
@@ -204,14 +247,31 @@ class RunRegistry:
                 if not self.research_available or config.use_stub:
                     raise ResearchUnavailableError("TradingAgents v1 is not configured for this run.")
                 ticker = ticker.strip().upper()
-                if not re.fullmatch(r"[A-Z0-9][A-Z0-9._^=-]{0,31}", ticker):
+                if not RESEARCH_TICKER.fullmatch(ticker):
                     raise ValueError("Invalid ticker for TradingAgents v1.")
                 if date.fromisoformat(trade_date).isoformat() != trade_date:
                     raise ValueError("Use an ISO date (YYYY-MM-DD) for TradingAgents v1.")
 
-            run_id = uuid.uuid4().hex[:8]
-            run_dir = self.runs_dir / run_id
-            run_dir.mkdir(parents=True, exist_ok=True)
+            parent_markdown = None
+            if config.parent_run_id is not None:
+                if not (config.question or "").strip():
+                    raise ValueError("Enter a question for the follow-up.")
+                prior = self._research_result(config.parent_run_id)
+                if prior is None or not prior[1].complete:
+                    raise ValueError("A follow-up requires an available, completed research report.")
+                parent, report = prior
+                if (parent.ticker, parent.trade_date) != (ticker, trade_date):
+                    raise ValueError("A follow-up must keep the original ticker and analysis cutoff.")
+                parent_markdown = report.markdown
+
+            while True:
+                run_id = uuid.uuid4().hex[:8]
+                run_dir = self.runs_dir / run_id
+                try:
+                    run_dir.mkdir()
+                    break
+                except FileExistsError:
+                    continue
 
             header = RunHeader(
                 run_id=run_id,
@@ -219,7 +279,7 @@ class RunRegistry:
                 ticker=ticker,
                 trade_date=trade_date,
                 created_at=utc_now_iso(),
-                config=config.model_dump(),
+                config=config.model_dump(exclude={"parent_run_id"} if config.parent_run_id is None else None),
             )
             self._save_header(header)
 
@@ -235,7 +295,7 @@ class RunRegistry:
                 runner = ResearchCliRunner(
                     header, config, event_bus, cancel_token, on_header_update,
                     self.settings.logs_dir, self.settings.research_cli, self.settings.research_model,
-                    self.settings.research_base_url,
+                    self.settings.research_base_url, parent_markdown=parent_markdown,
                 )
             elif use_stub:
                 runner = StubRunner(

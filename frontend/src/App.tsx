@@ -46,7 +46,7 @@ export const App: React.FC = () => {
     setCurrentPath(to);
   };
 
-  const { runId, header, isLoading, startRun, cancelRun, refreshHeader, applyHeaderUpdate } = useRun();
+  const { runId, setRunId, header, isLoading, startRun, cancelRun, refreshHeader, applyHeaderUpdate } = useRun();
   const isRunActive = header?.status === 'running' || header?.status === 'pending';
   const { events: streamEvents } = useRunEvents(runId, isRunActive);
   const events = useMemo(() => streamEvents.filter((e) => e.run_id === runId), [streamEvents, runId]);
@@ -336,6 +336,7 @@ export const App: React.FC = () => {
   const currentVerdict = isResearchV1 ? null : liveVerdict || header?.verdict || null;
   const agentsDone = roster.filter((a) => a.status === 'done').length;
 
+  const researchMatch = currentPath.match(/^\/research\/([a-zA-Z0-9_-]+)(\/report)?\/?$/);
   const reportMatch = currentPath.match(/^\/reports\/([^/]+)\/([^/]+)/);
   const isReportsIndex = currentPath === '/reports' || currentPath === '/reports/';
   const isSettings = currentPath === '/settings' || currentPath.startsWith('/settings');
@@ -371,9 +372,11 @@ export const App: React.FC = () => {
               written by that run appears without navigating away and back. */}
           <ReportsIndexScreen onNavigate={navigate} refreshKey={`${runId ?? ''}:${header?.status ?? ''}`} />
         </div>
-      ) : !showClassic ? (
+      ) : researchMatch || !showClassic ? (
         <div className="bg-paper min-h-screen min-w-0 flex flex-col">
           <ResearchScreen
+            selectedId={researchMatch?.[1]}
+            fullReport={Boolean(researchMatch?.[2])}
             available={engines?.research_v1 ?? null}
             availabilityError={availabilityError}
             header={isResearchV1 ? header : null}
@@ -386,7 +389,12 @@ export const App: React.FC = () => {
             onClassic={() => setIsLauncherOpen(true)}
             onCancel={requestCancel}
             onNavigate={navigate}
-            onStart={(params) => startRun({ ...params, engine: 'research-v1' })}
+            onAdoptActive={(id) => { setRunId(id); navigate('/research/' + encodeURIComponent(id)); }}
+            onStart={async (params) => {
+              const result = await startRun({ ...params, engine: 'research-v1' });
+              if (result.conflict) throw new Error('Another research run is active. Your draft was kept.');
+              navigate('/research/' + encodeURIComponent(result.run_id));
+            }}
           />
         </div>
       ) : (

@@ -41,16 +41,16 @@ export const ReportVerdictCard: React.FC<ReportVerdictCardProps> = ({
       data-testid="verdict-card"
       aria-label="Report Verdict"
     >
-      <div className="grid grid-cols-1 md:grid-cols-[auto_1px_1fr] items-stretch px-10">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-stretch px-4 sm:px-8 md:grid-cols-[auto_1px_minmax(0,1fr)] md:px-10">
         {/* Left column: display-scale recommendation action */}
-        <div className="py-6 pr-10">
+        <div className="min-w-0 py-5 md:py-6 md:pr-10">
           <div className="text-xs font-semibold tracking-[0.13em] uppercase text-mut flex items-center gap-2">
             <i className={`w-2 h-2 ${dotBgClass} block shrink-0`} aria-hidden="true"></i>
             <span>VERDICT · {sourceLabel}</span>
           </div>
 
           <div
-            className={`text-6xl md:text-7xl font-semibold tracking-[-0.045em] leading-none mt-3.5 uppercase ${actionColorClass}`}
+            className={`break-words text-[clamp(1.75rem,9vw,3.75rem)] md:text-7xl font-semibold tracking-[-0.045em] leading-none mt-3.5 uppercase ${actionColorClass}`}
             data-testid="verdict-action"
           >
             {rating || 'NO VERDICT'}
