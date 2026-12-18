@@ -331,32 +331,32 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-1 pt-0" data-testid="settings-body">
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-2" data-testid="settings-body">
         {saveStatus === 'success' && (
-          <div className="mb-6 p-3 bg-green-50 border border-green-600 text-green-800 text-xs font-medium" data-testid="save-success-banner">
+          <div className="mb-3 p-2.5 rounded-lg bg-accent-soft border border-accent/30 text-accent text-xs font-medium" data-testid="save-success-banner">
             ✓ {t(statusMessage)}
           </div>
         )}
         {saveStatus === 'error' && (
-          <div className="mb-6 p-3 bg-red-50 border border-sell text-sell text-xs font-medium" data-testid="save-error-banner">
+          <div className="mb-3 p-2.5 rounded-lg bg-sell/10 border border-sell/40 text-sell text-xs font-medium" data-testid="save-error-banner">
             ✕ {t(statusMessage)}
           </div>
         )}
 
-        {desktopSetup && <section className="border-b border-rule py-4">
-          <h2 className="mb-3 text-sm font-semibold">{t('Set up real research')}</h2>
+        {desktopSetup && <section className="border-b border-rule py-3">
+          <h2 className="mb-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-copper">{t('Set up real research')}</h2>
           {desktopSetup}
         </section>}
 
-        <form id="settings-form" onSubmit={handleSave} className="space-y-0">
+        <form id="settings-form" onSubmit={handleSave} className="divide-y divide-rule">
           {/* Section 1: Analysis Parameters */}
-          <section className="border-b border-rule py-1">
-            <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-accent mb-1.5 pb-1 border-b border-rule">
+          <section className="py-3">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-copper mb-2.5">
               {t("1. Analysis Parameters")}
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
               <div>
-                <label htmlFor="settings-ticker" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
+                <label htmlFor="settings-ticker" className="block text-xs font-semibold text-mut mb-1">
                   {t("Default Ticker Symbol")}
                 </label>
                 <input
@@ -371,7 +371,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
               </div>
 
               <div>
-                <label htmlFor="settings-date" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
+                <label htmlFor="settings-date" className="block text-xs font-semibold text-mut mb-1">
                   {t("Analysis Trade Date")}
                 </label>
                 <input
@@ -386,7 +386,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
               </div>
 
               <div>
-                <label htmlFor="settings-language" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
+                <label htmlFor="settings-language" className="block text-xs font-semibold text-mut mb-1">
                   {t("Output Language")}
                 </label>
                 <select
@@ -405,7 +405,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
               </div>
 
               <div>
-                <label htmlFor="settings-depth" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
+                <label htmlFor="settings-depth" className="block text-xs font-semibold text-mut mb-1">
                   {t("Research Depth")}
                 </label>
                 <select
@@ -424,8 +424,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
               </div>
             </div>
 
-            <div className="mt-5">
-              <span className="block text-xs font-bold uppercase tracking-wider text-faint mb-2">
+            <div className="mt-3">
+              <span className="block text-xs font-semibold text-mut mb-1.5">
                 {t("Active Analysts")}
               </span>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -453,14 +453,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
           </section>
 
           {/* Section 2: LLM Provider & Models */}
-          <section className="border-b border-rule py-1">
-            <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-accent mb-1.5 pb-1 border-b border-rule">
+          <section className="py-3">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-copper mb-2.5">
               {t("2. LLM Provider & Models")}
             </h2>
 
-            <div className="space-y-4">
+            <div className="space-y-2.5">
               <div>
-                <label htmlFor="settings-provider" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
+                <label htmlFor="settings-provider" className="block text-xs font-semibold text-mut mb-1">
                   {t("LLM Provider")}
                 </label>
                 <select
@@ -478,9 +478,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                 </select>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 <div>
-                  <label htmlFor="settings-quick-model" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
+                  <label htmlFor="settings-quick-model" className="block text-xs font-semibold text-mut mb-1">
                     {t("Quick-Think Model")}
                   </label>
                   <select
@@ -507,7 +507,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                 </div>
 
                 <div>
-                  <label htmlFor="settings-deep-model" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
+                  <label htmlFor="settings-deep-model" className="block text-xs font-semibold text-mut mb-1">
                     {t("Deep-Think Model")}
                   </label>
                   <select
@@ -537,10 +537,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
           </section>
 
           {/* Section 3: Credentials for Selected Provider */}
-          <section className="border-b border-rule py-1">
-            <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink mb-2 pb-2 border-b border-rule flex justify-between items-center">
+          <section className="py-3">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-copper mb-2 flex justify-between items-center">
               <span>{t('3. Credentials & Keys ({provider})', { provider })}</span>
-              <span className="text-[11px] font-normal lowercase text-mut">{t("Saved to ~/.tradingagents/.env")}</span>
+              <span className="text-[11px] font-normal lowercase text-faint">{t("Saved to ~/.tradingagents/.env")}</span>
             </h2>
 
             {providerFields.length === 0 ? (
@@ -616,25 +616,25 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
           </section>
 
           {/* Section 4: Advanced Settings & Data Vendors */}
-          <section className="border-b border-rule py-1">
-            <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-accent mb-1.5 pb-1 border-b border-rule">
+          <section className="py-3">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-copper mb-2.5">
               {t("4. Advanced Settings & Data Vendors")}
             </h2>
 
-            <div className="space-y-4">
-              <label className="flex items-center gap-2 p-2 rounded-md border border-rule bg-paper cursor-pointer select-none text-xs">
-                <input
-                  type="checkbox"
-                  checked={checkpointEnabled}
-                  onChange={(e) => setCheckpointEnabled(e.target.checked)}
-                  className="accent-accent"
-                />
-                <span className="font-semibold text-ink">{t("Enable Graph Checkpoints")}</span>
-              </label>
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 items-end">
+                <label className="flex items-center gap-2 h-[34px] px-3 rounded-md border border-rule bg-page/50 cursor-pointer select-none text-xs hover:border-accent/60 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={checkpointEnabled}
+                    onChange={(e) => setCheckpointEnabled(e.target.checked)}
+                    className="accent-accent"
+                  />
+                  <span className="font-semibold text-ink">{t("Enable Graph Checkpoints")}</span>
+                </label>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                 <div>
-                  <label htmlFor="settings-temp" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
+                  <label htmlFor="settings-temp" className="block text-xs font-semibold text-mut mb-1">
                     {t("Temperature (Optional)")}
                   </label>
                   <input
@@ -651,7 +651,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                 </div>
 
                 <div>
-                  <label htmlFor="settings-retries" className="block text-xs font-bold uppercase tracking-wider text-faint mb-1">
+                  <label htmlFor="settings-retries" className="block text-xs font-semibold text-mut mb-1">
                     {t("LLM Max Retries (Optional)")}
                   </label>
                   <input
@@ -667,14 +667,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-rule">
-                <span className="block text-xs font-bold uppercase tracking-wider text-faint mb-2">
+              <div className="pt-2.5 border-t border-rule-2">
+                <span className="block text-xs font-semibold text-mut mb-2">
                   {t("Data Vendor Sources")}
                 </span>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                   {Object.entries(dataVendors).map(([vendorKey, vendorVal]) => (
                     <div key={vendorKey}>
-                      <label htmlFor={`vendor-${vendorKey}`} className="block text-[11px] font-semibold text-mut uppercase mb-1">
+                      <label htmlFor={`vendor-${vendorKey}`} className="block text-[11px] font-semibold text-faint mb-1">
                         {t(vendorKey.replace(/_/g, ' '))}
                       </label>
                       <input
