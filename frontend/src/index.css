@@ -558,7 +558,7 @@ body {
   flex-direction: column;
   min-height: calc(100dvh - var(--app-nav-height));
   min-width: 0;
-  padding: clamp(20px, 2.8vw, 34px) clamp(16px, 3.4vw, 48px) 24px;
+  padding: clamp(16px, 2vw, 24px) clamp(16px, 3.4vw, 48px) 20px;
 }
 .desk-run {
   margin-inline: auto;
@@ -654,7 +654,7 @@ body {
   flex-wrap: wrap;
   gap: 10px 16px;
   justify-content: space-between;
-  margin-top: 24px;
+  margin-top: 18px;
   padding-top: 14px;
 }
 .desk-actions {
@@ -726,9 +726,9 @@ body {
   margin-inline: auto;
   margin-top: auto;
   max-width: 740px;
-  padding-top: 28px;
+  padding-top: 16px;
   position: sticky;
-  bottom: 16px;
+  bottom: 14px;
   width: 100%;
   z-index: 20;
 }
