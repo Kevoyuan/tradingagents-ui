@@ -20,9 +20,9 @@ On the first run, it downloads the app and its own runtimes, then opens the brow
 
 ## Research desk
 
-![Research desk showing an AAPL report, run history, and follow-up controls](images/trade-ui-research-desk.png)
+![Research desk showing an AAPL report, run history, and follow-up controls](images/readme-v1.3/research-desk.png)
 
-*Example using offline demo data, not a live market report.*
+*Captured from the current UI. All screenshots use offline demo data, not live market reports.*
 
 | What you want to do | How it works |
 | --- | --- |
@@ -38,12 +38,12 @@ Use **中文 / EN** in the top bar or change the language in **Settings**. The f
 
 The **Classic** reader opens existing reports without the old engine. It keeps the original charts, collapsible sections, and themed HTML export. Running the older five-stage workflow requires the optional Python engine; see [Classic setup](docs/installation.md#classic-engine).
 
-![Classic report viewer with an outline and HTML export](images/trade-ui-classic-reader.png)
+![Classic report viewer with an outline and HTML export](images/readme-v1.3/classic-reader.png)
 
 <details>
 <summary>See an example of the HTML export</summary>
 
-![Themed Classic HTML report](images/trade-ui-exported-html-report.png)
+![Themed Classic HTML report](images/readme-v1.3/exported-html-report.png)
 
 </details>
 
