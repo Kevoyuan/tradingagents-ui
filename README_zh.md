@@ -20,9 +20,9 @@
 
 ## 研究工作台
 
-![研究工作台展示 AAPL 报告、运行记录和追问入口](images/trade-ui-research-desk.png)
+![研究工作台展示 AAPL 报告、运行记录和追问入口](images/readme-v1.3/research-desk-zh.png)
 
-*截图使用离线演示数据，不是实时市场报告。*
+*新版界面实拍。所有截图均使用离线演示数据，不是实时市场报告。*
 
 | 我想做什么 | 怎么用 |
 | --- | --- |
@@ -38,12 +38,12 @@
 
 不用安装旧引擎也能阅读已有的 Classic 报告，原来的图表、可折叠章节和主题 HTML 导出都保留。想运行旧版五阶段分析，再按需安装 [Classic Python 引擎](docs/installation.md#classic-engine)。
 
-![Classic 报告阅读器展示章节目录和 HTML 导出入口](images/trade-ui-classic-reader.png)
+![Classic 报告阅读器展示章节目录和 HTML 导出入口](images/readme-v1.3/classic-reader.png)
 
 <details>
 <summary>展开查看 HTML 导出示例</summary>
 
-![Classic 模式导出的主题 HTML 报告](images/trade-ui-exported-html-report.png)
+![Classic 模式导出的主题 HTML 报告](images/readme-v1.3/exported-html-report.png)
 
 </details>
 
