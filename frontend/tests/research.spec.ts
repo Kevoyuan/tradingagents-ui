@@ -253,3 +253,21 @@ test('desktop first launch offers a no-key demo and enables real research after 
   await expect(page.getByRole('button', { name: 'Start research' })).toBeEnabled();
   await expect(page.locator('body')).not.toContainText('fixture-key');
 });
+
+test('defaults composer ticker to the viewed run and follows ticker switches', async ({ page }) => {
+  const aapl = { ...active, run_id: 'aapl-run', ticker: 'AAPL', status: 'completed',
+    config: { engine: 'research-v1', question: 'Where did margin expansion come from?' } };
+  const nvda = { ...active, run_id: 'nvda-run', ticker: 'NVDA', status: 'completed',
+    config: { engine: 'research-v1', question: 'Are data center margins peaking?' } };
+  await page.route(/\/api\/runs$/, route => route.fulfill({ json: [aapl, nvda] }));
+  for (const r of [aapl, nvda]) {
+    await page.route('**/api/runs/' + r.run_id, route => route.fulfill({ json: r }));
+    await page.route('**/api/runs/' + r.run_id + '/report', route => route.fulfill({
+      json: { run_id: r.run_id, complete: true, markdown: 'Answer for ' + r.ticker },
+    }));
+  }
+  await page.goto('/research/aapl-run');
+  await expect(page.getByLabel('Ticker symbol', { exact: true })).toHaveValue('AAPL');
+  await page.getByRole('link', { name: /data center margins/i }).click();
+  await expect(page.getByLabel('Ticker symbol', { exact: true })).toHaveValue('NVDA');
+});

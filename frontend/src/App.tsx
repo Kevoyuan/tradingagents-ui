@@ -451,7 +451,7 @@ export const App: React.FC = () => {
           <StageRail stages={stages} />
 
           {/* Main body split */}
-          <div className="grid grid-cols-[minmax(0,1fr)_364px] grow">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_364px] grow">
             {/* Left column: The record */}
             <TheRecord events={events} />
 

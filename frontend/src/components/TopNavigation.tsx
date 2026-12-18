@@ -20,7 +20,10 @@ export function TopNavigation({ currentPath, onNavigate }: TopNavigationProps) {
     <header className="app-topbar" data-settings-open={settings}>
       <nav aria-label={t('Main Navigation')}>
         <a className="app-wordmark" href="/" onClick={select('/')} data-testid="nav-monitor"
-          aria-current={!settings && !reports ? 'page' : undefined}>TradingAgents</a>
+          aria-current={!settings && !reports ? 'page' : undefined}>
+          <span className="app-wordmark-sigil" aria-hidden="true" />
+          <span>TradingAgents</span>
+        </a>
         <div className="app-nav-actions">
           <a href="/reports" onClick={select('/reports')} data-testid="nav-reports"
             aria-current={reports ? 'page' : undefined}>{t('Reports')}</a>

@@ -140,20 +140,20 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
   }
 
   return (
-    <div className="min-w-0 min-h-screen bg-[#f4f3ef] flex flex-col font-grotesk" data-testid="report-screen">
+    <div className="min-w-0 min-h-screen bg-page flex flex-col font-grotesk" data-testid="report-screen">
       {/* Top Header / Breadcrumb Bar */}
-      <header className="grid min-h-[62px] grid-cols-1 gap-2 border-b border-rule bg-[#fbfaf7] px-4 py-2 sm:sticky sm:top-0 sm:z-30 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center md:px-8">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
+      <header className="grid min-h-[58px] grid-cols-1 gap-2 border-b border-rule bg-paper px-4 py-2 sm:sticky sm:top-[var(--app-nav-height)] sm:z-30 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center md:px-8">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={goBack}
-            className="text-xs font-semibold tracking-[0.13em] uppercase text-faint hover:text-ink transition-colors bg-transparent border-0 cursor-pointer p-0"
+            className="text-xs font-semibold tracking-[0.1em] uppercase text-mut hover:text-accent transition-colors bg-transparent border-0 cursor-pointer p-0"
             data-testid="back-to-reports"
           >
             ← {t(onBackLabel)}
           </button>
-          <span className="text-faint">/</span>
-          <h1 className="min-w-0 break-words text-sm font-bold tracking-widest uppercase text-[#226044] m-0">
+          <span className="text-rule">/</span>
+          <h1 className="min-w-0 break-words text-sm font-bold tracking-wider uppercase text-accent m-0 font-mono">
             {ticker} · {date}
           </h1>
         </div>
@@ -171,8 +171,8 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
 
       {/* Main Content Layout: Left Sections & Blocks, Right 2-level TOC */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] grow">
-        <aside className="min-w-0 lg:order-2">
-          <button type="button" className="m-4 min-h-11 rounded-md border border-rule bg-[#fbfaf7] px-4 text-sm font-semibold text-[#226044] lg:hidden"
+        <aside className="min-w-0 lg:order-2 bg-nav/60">
+          <button type="button" className="m-4 min-h-11 rounded-lg border border-rule bg-paper px-4 text-sm font-semibold text-accent lg:hidden"
             aria-controls="report-outline" aria-expanded={outlineOpen} data-testid="report-outline-toggle"
             onClick={() => setOutlineOpen(open => !open)}>{outlineOpen ? t("Hide report outline") : t("Show report outline")}</button>
           <div id="report-outline" className={outlineOpen ? 'block' : 'hidden lg:block'}>
@@ -185,20 +185,20 @@ export const ReportDetailScreen: React.FC<ReportDetailScreenProps> = ({
           </div>
         </aside>
         {/* Left Column: Five document sections */}
-        <main className="min-w-0 space-y-10 bg-[#fbfaf7] p-4 sm:p-8 lg:order-1 lg:border-r lg:border-rule lg:p-10">
+        <main className="min-w-0 space-y-10 bg-page p-4 sm:p-8 lg:order-1 lg:border-r lg:border-rule lg:p-10">
           {report.sections.map((section) => (
             <section
               key={section.slug}
               id={`section-${section.slug}`}
-              className="scroll-mt-20"
+              className="scroll-mt-32"
               data-testid={`report-section-${section.slug}`}
             >
               {/* Document Section Heading (H2 in document hierarchy) */}
-              <div className="flex items-baseline justify-between border-b border-ink pb-3 mb-6">
-                <h2 className="min-w-0 break-words text-sm font-bold tracking-widest uppercase text-[#226044] m-0">
+              <div className="flex items-baseline justify-between border-b border-rule pb-2.5 mb-5">
+                <h2 className="min-w-0 break-words text-xs font-bold tracking-[0.12em] uppercase text-accent m-0">
                   {section.title}
                 </h2>
-                <span className="text-xs text-mut tracking-wider">
+                <span className="text-xs text-faint tracking-wider font-mono">
                   {section.blocks.length} {section.blocks.length === 1 ? 'AGENT' : 'AGENTS'}
                 </span>
               </div>

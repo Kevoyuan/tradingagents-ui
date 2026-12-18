@@ -20,12 +20,12 @@ export const ReportTOC: React.FC<ReportTOCProps> = ({
   const { t } = useLocale();
   return (
     <nav
-      className="flex min-w-0 flex-col gap-5 border-y border-rule bg-[#fbfaf7] p-4 text-ink lg:sticky lg:top-16 lg:max-h-[calc(100vh-64px)] lg:overflow-y-auto lg:border-y-0 lg:p-5"
+      className="flex min-w-0 flex-col gap-5 border-y border-rule bg-transparent p-4 text-ink lg:sticky lg:top-[calc(var(--app-nav-height)+58px)] lg:max-h-[calc(100vh-114px)] lg:overflow-y-auto lg:border-y-0 lg:p-6"
       data-testid="report-toc"
       aria-label={t("Report Table of Contents")}
     >
-      <div className="flex items-baseline justify-between border-b border-ink pb-2.5">
-        <h2 className="text-xs font-bold tracking-[0.15em] uppercase text-ink">
+      <div className="flex items-baseline justify-between border-b border-rule pb-2.5">
+        <h2 className="text-[11px] font-bold tracking-[0.14em] uppercase text-ink">
           {t("Outline")}
         </h2>
         <div className="flex gap-2 text-[11px] font-semibold uppercase tracking-wider text-faint">
@@ -94,8 +94,8 @@ export const ReportTOC: React.FC<ReportTOCProps> = ({
                       }}
                       className={`block text-[13px] py-0.5 leading-snug transition-colors no-underline ${
                         isActive
-                          ? 'text-ink font-semibold'
-                          : 'text-mut hover:text-ink'
+                          ? 'text-accent font-semibold'
+                          : 'text-mut hover:text-accent'
                       }`}
                       data-testid={`toc-agent-${sec.slug}-${blk.slug}`}
                     >

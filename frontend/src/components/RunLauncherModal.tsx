@@ -141,15 +141,15 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
     >
-      <div className="bg-paper border border-ink p-8 w-full max-w-lg shadow-2xl font-grotesk">
-        <div className="flex justify-between items-baseline mb-6 border-b border-rule pb-3">
+      <div className="bg-paper border border-rule rounded-2xl p-7 w-full max-w-lg shadow-2xl font-grotesk">
+        <div className="flex justify-between items-baseline mb-5 border-b border-rule pb-3">
           <div>
-            <h2 id="modal-title" className="text-sm font-bold tracking-[0.14em] uppercase text-ink">
+            <h2 id="modal-title" className="text-base font-serif font-semibold tracking-tight text-ink">
               {t("Classic analysis")}
             </h2>
             <p className="text-xs text-mut mt-0.5">{t("Run the classic multi-agent analyst workflow")}</p>
@@ -157,14 +157,14 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-xs font-bold uppercase text-faint hover:text-ink cursor-pointer bg-transparent border-0"
+            className="text-xs font-semibold text-mut hover:text-ink cursor-pointer bg-transparent border-0"
           >
             {t("Close")}
           </button>
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-2.5 bg-red-50 border border-sell text-sell text-xs">
+          <div className="mb-4 p-2.5 rounded-lg bg-sell/5 border border-sell/40 text-sell text-xs">
             {t(errorMsg)}
           </div>
         )}
@@ -184,7 +184,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
                 value={ticker}
                 onChange={(e) => setTicker(e.target.value)}
                 placeholder={t("e.g. AAPL, FORM, NBIS")}
-                className="w-full px-3 py-2 border border-rule font-grotesk text-sm text-ink bg-page/50 focus:outline-none focus:border-ink"
+                className="w-full px-3 py-2 rounded-lg border border-rule font-grotesk text-sm text-ink bg-page/60 focus:outline-none focus:border-accent focus:bg-paper"
                 required
                 data-testid="launcher-ticker"
               />
@@ -202,7 +202,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
                 type="date"
                 value={tradeDate}
                 onChange={(e) => setTradeDate(e.target.value)}
-                className="w-full px-3 py-2 border border-rule font-grotesk text-sm text-ink bg-page/50 focus:outline-none focus:border-ink"
+                className="w-full px-3 py-2 rounded-lg border border-rule font-grotesk text-sm text-ink bg-page/60 focus:outline-none focus:border-accent focus:bg-paper"
                 required
                 data-testid="launcher-date"
               />
@@ -249,7 +249,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
                 id="quick-model-select"
                 value={quickModel}
                 onChange={(e) => setQuickModel(e.target.value)}
-                className="w-full px-3 py-2 border border-rule font-grotesk text-xs text-ink bg-page/50 focus:outline-none focus:border-ink"
+                className="w-full px-3 py-2 rounded-lg border border-rule font-grotesk text-xs text-ink bg-page/60 focus:outline-none focus:border-accent focus:bg-paper"
                 data-testid="launcher-quick-model"
               >
                 {modelChoices.quick.map(([label, id]) => (
@@ -271,7 +271,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
                 id="deep-model-select"
                 value={deepModel}
                 onChange={(e) => setDeepModel(e.target.value)}
-                className="w-full px-3 py-2 border border-rule font-grotesk text-xs text-ink bg-page/50 focus:outline-none focus:border-ink"
+                className="w-full px-3 py-2 rounded-lg border border-rule font-grotesk text-xs text-ink bg-page/60 focus:outline-none focus:border-accent focus:bg-paper"
                 data-testid="launcher-deep-model"
               >
                 {modelChoices.deep.map(([label, id]) => (
@@ -298,7 +298,7 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
                 min="0"
                 value={stepDelay}
                 onChange={(e) => setStepDelay(parseFloat(e.target.value) || 0)}
-                className="w-32 px-2.5 py-1.5 border border-rule font-grotesk text-xs text-ink bg-page/50 focus:outline-none focus:border-ink"
+                className="w-32 px-2.5 py-1.5 rounded-lg border border-rule font-grotesk text-xs text-ink bg-page/60 focus:outline-none focus:border-accent focus:bg-paper"
                 data-testid="launcher-delay"
               />
             </div>
@@ -308,25 +308,25 @@ export const RunLauncherModal: React.FC<RunLauncherModalProps> = ({
                 type="checkbox"
                 checked={useStub}
                 onChange={(e) => setUseStub(e.target.checked)}
-                className="accent-ink"
+                className="accent-accent"
                 data-testid="launcher-stub-checkbox"
               />
               <span>{t("Stub Run (Mock Data)")}</span>
             </label>
           </div>
 
-          <div className="pt-4 flex justify-end gap-3 border-t border-rule">
+          <div className="pt-4 flex justify-end gap-2.5 border-t border-rule">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold uppercase tracking-wider border border-rule bg-transparent text-mut hover:border-ink hover:text-ink cursor-pointer"
+              className="px-4 py-2 rounded-lg text-xs font-semibold border border-rule bg-paper text-mut hover:border-ink/40 hover:text-ink cursor-pointer transition-colors"
             >
               {t("Cancel")}
             </button>
             <button
               type="submit"
               disabled={isLoading || (!allowLiveRun && !useStub)}
-              className="px-5 py-2 text-xs font-bold uppercase tracking-wider bg-ink text-paper border border-ink hover:bg-transparent hover:text-ink cursor-pointer disabled:opacity-50 transition-colors"
+              className="px-5 py-2 rounded-lg text-xs font-semibold bg-accent text-paper border border-accent hover:bg-accent-hover cursor-pointer disabled:opacity-50 transition-colors"
               data-testid="launcher-submit"
             >
               {isLoading ? t("Starting...") : t("Start Run")}

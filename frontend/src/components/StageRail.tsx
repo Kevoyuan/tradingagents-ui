@@ -10,7 +10,7 @@ export const StageRail: React.FC<StageRailProps> = ({ stages }) => {
   const { t } = useLocale();
   return (
     <div
-      className="grid grid-cols-5 border-b border-rule px-10 bg-paper select-none"
+      className="grid grid-cols-5 border-b border-rule px-4 sm:px-8 lg:px-10 bg-page/70 select-none overflow-x-auto"
       data-testid="stage-rail"
     >
       {stages.map((stage, idx) => {
@@ -29,9 +29,9 @@ export const StageRail: React.FC<StageRailProps> = ({ stages }) => {
           ctClass = 'text-[13px] text-mut ml-auto pr-4 num';
         } else if (stage.status === 'now') {
           statusClass = 'stage-now';
-          sqClass = 'bg-ink border-ink';
-          nmClass = 'text-xs font-bold tracking-[0.13em] uppercase text-ink';
-          ctClass = 'text-[13px] text-ink font-semibold ml-auto pr-4 num';
+          sqClass = 'bg-accent border-accent';
+          nmClass = 'text-xs font-bold tracking-[0.13em] uppercase text-accent';
+          ctClass = 'text-[13px] text-accent font-semibold ml-auto pr-4 num';
         }
 
         return (
