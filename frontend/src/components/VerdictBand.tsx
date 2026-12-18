@@ -95,7 +95,7 @@ export const VerdictBand: React.FC<VerdictBandProps> = ({
 
   return (
     <section
-      className="sticky top-[62px] z-20 border-b border-ink bg-paper select-none"
+      className="sticky top-[calc(var(--app-nav-height)+62px)] z-20 border-b border-rule bg-paper select-none"
       data-testid="verdict-band"
     >
       <div className="grid grid-cols-[auto_1px_auto_1px_1fr] items-stretch px-10">

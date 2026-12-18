@@ -92,7 +92,7 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
           <button
             type="button"
             onClick={handleOpenHtml}
-            className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase rounded-md min-h-11 bg-[#226044] text-white py-2 px-4 cursor-pointer hover:bg-[#194d36] transition-colors border border-[#226044]"
+            className="font-grotesk text-xs font-semibold tracking-[0.08em] uppercase rounded-lg min-h-10 bg-accent text-paper py-2 px-4 cursor-pointer hover:bg-accent-hover transition-colors border border-accent"
             data-testid="open-export-button"
           >
             {t("Open HTML Report ↗")}
@@ -100,7 +100,7 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
           <button
             type="button"
             onClick={handleStartExport}
-            className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase bg-transparent text-mut py-2 px-3 cursor-pointer hover:text-ink transition-colors border border-rule"
+            className="font-grotesk text-xs font-semibold tracking-[0.08em] uppercase rounded-lg bg-transparent text-mut py-2 px-3 cursor-pointer hover:text-ink hover:bg-page transition-colors border border-rule"
             data-testid="re-export-button"
             title={t("Re-generate HTML export")}
           >
@@ -111,7 +111,7 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
 
       {/* State 2: Running */}
       {status.state === 'running' && (
-        <div className="flex items-center gap-2.5 text-xs text-mut font-semibold tracking-[0.08em] uppercase py-2 px-3 border border-rule bg-page" role="status" data-testid="export-running">
+        <div className="flex items-center gap-2.5 text-xs text-mut font-semibold tracking-[0.06em] uppercase py-2 px-3 rounded-lg border border-rule bg-page" role="status" data-testid="export-running">
           <span className="inline-block w-2.5 h-2.5 border-2 border-mut border-t-transparent rounded-full animate-spin"></span>
           <span>{t("Generating HTML...")}</span>
         </div>
@@ -123,7 +123,7 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
           type="button"
           onClick={handleStartExport}
           disabled={isSubmitting}
-          className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase rounded-md min-h-11 bg-transparent border border-[#226044] text-[#226044] py-2 px-4 cursor-pointer hover:bg-ink hover:text-paper transition-colors disabled:opacity-50"
+          className="font-grotesk text-xs font-semibold tracking-[0.08em] uppercase rounded-lg min-h-10 bg-paper border border-accent text-accent py-2 px-4 cursor-pointer hover:bg-accent hover:text-paper transition-colors disabled:opacity-50"
           data-testid="export-button"
         >
           {isSubmitting ? t("Starting...") : t("Export HTML")}
@@ -133,13 +133,13 @@ export const ReportExportWidget: React.FC<ReportExportWidgetProps> = ({ ticker, 
       {/* State 4: Failed with error (Reading is never broken) */}
       {status.state === 'failed' && (
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2" data-testid="export-failed">
-          <div role="alert" className="min-w-0 break-words text-xs text-sell font-medium px-2 py-1 bg-sell/10 border border-sell/30">
+          <div role="alert" className="min-w-0 break-words text-xs text-sell font-medium px-2.5 py-1 rounded-md bg-sell/10 border border-sell/30">
             {t("Export failed:")} {status.error || 'Unknown error'}
           </div>
           <button
             type="button"
             onClick={handleStartExport}
-            className="font-grotesk text-xs font-semibold tracking-[0.13em] uppercase rounded-md min-h-11 bg-transparent border border-[#226044] text-[#226044] py-1.5 px-3 cursor-pointer hover:bg-ink hover:text-paper transition-colors"
+            className="font-grotesk text-xs font-semibold tracking-[0.08em] uppercase rounded-lg min-h-10 bg-paper border border-accent text-accent py-1.5 px-3 cursor-pointer hover:bg-accent hover:text-paper transition-colors"
             data-testid="retry-export-button"
           >
             {t("Retry")}

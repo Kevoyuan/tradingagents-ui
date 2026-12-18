@@ -24,8 +24,8 @@ export const Masthead: React.FC<MastheadProps> = ({
   const runId = header?.run_id ? t('RUN {id}', { id: header.run_id.slice(0, 8).toUpperCase() }) : t('NO ACTIVE RUN');
 
   return (
-    <header data-testid="classic-masthead" className="h-[62px] flex items-center gap-6 px-10 border-b border-ink bg-paper select-none sticky top-0 z-30">
-      <span className="text-sm font-semibold text-ink">{t("Classic analysis")}</span>
+    <header data-testid="classic-masthead" className="h-[62px] flex items-center gap-6 px-4 sm:px-8 lg:px-10 border-b border-rule bg-paper select-none sticky top-[var(--app-nav-height)] z-30">
+      <span className="text-sm font-serif font-semibold text-ink">{t("Classic analysis")}</span>
 
       {/* Right controls */}
       <div className="ml-auto flex items-center gap-6">
@@ -47,7 +47,7 @@ export const Masthead: React.FC<MastheadProps> = ({
             type="button"
             onClick={onStop}
             disabled={isCancelling}
-            className="sbtn font-grotesk text-xs font-semibold tracking-[0.13em] uppercase bg-transparent border border-ink text-ink py-2.5 px-4.5 cursor-pointer hover:bg-ink hover:text-paper transition-colors"
+            className="sbtn font-grotesk text-xs font-semibold rounded-lg bg-transparent border border-sell text-sell py-2 px-4 cursor-pointer hover:bg-sell hover:text-paper transition-colors"
             data-testid="stop-run-button"
           >
             {isCancelling ? t("Stopping…") : t("Stop run")}
@@ -56,7 +56,7 @@ export const Masthead: React.FC<MastheadProps> = ({
           <button
             type="button"
             onClick={onNewRun}
-            className="sbtn font-grotesk text-xs font-semibold tracking-[0.13em] uppercase bg-transparent border border-ink text-ink py-2.5 px-4.5 cursor-pointer hover:bg-ink hover:text-paper transition-colors"
+            className="sbtn font-grotesk text-xs font-semibold rounded-lg bg-accent border border-accent text-paper py-2 px-4 cursor-pointer hover:bg-accent-hover transition-colors"
             data-testid="new-run-button"
           >
             {t("New run")}

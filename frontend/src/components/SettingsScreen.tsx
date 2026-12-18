@@ -296,7 +296,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
   return (
     <>
       <div
-        className="settings-overlay fixed inset-x-0 bottom-0 z-40 bg-[rgba(10,10,10,.38)]"
+        className="settings-overlay fixed inset-x-0 bottom-0 z-40 bg-ink/35 backdrop-blur-[2px]"
         onClick={close}
         data-testid="settings-scrim"
         aria-hidden="true"
@@ -306,26 +306,26 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
         role="dialog"
         aria-modal="true"
         aria-label={t("Settings")}
-        className="settings-overlay fixed left-0 bottom-0 z-50 w-[840px] max-w-[96vw] bg-paper border-r border-ink flex flex-col font-grotesk text-ink"
+        className="settings-overlay fixed left-0 bottom-0 z-50 w-[840px] max-w-[96vw] bg-paper border-r border-rule shadow-2xl flex flex-col font-grotesk text-ink"
         data-testid="settings-drawer"
       >
-        <header className="flex-none h-[44px] border-b border-ink px-6 flex items-center gap-3">
-          <h1 className="text-[12px] font-bold tracking-[0.16em] uppercase text-ink">{t("Settings")}</h1>
+        <header className="flex-none h-[46px] border-b border-rule px-6 flex items-center gap-3">
+          <h1 className="text-[14px] font-serif font-semibold tracking-tight text-ink">{t("Settings")}</h1>
           <span className="font-mono text-[11px] text-faint">{t("saved locally")}</span>
-          <LanguageToggle className="ml-auto shrink-0 rounded border border-rule px-2 py-1 text-xs font-semibold hover:bg-page" />
+          <LanguageToggle className="ml-auto shrink-0 rounded-md border border-rule px-2 py-1 text-xs font-semibold hover:bg-page" />
           <button
             type="button"
             onClick={close}
             aria-label={t("Close settings")}
-            className="w-[26px] h-[26px] grid place-items-center border border-rule bg-paper text-ink hover:bg-page cursor-pointer"
+            className="w-[28px] h-[28px] grid place-items-center rounded-md border border-rule bg-paper text-mut hover:text-ink hover:bg-page cursor-pointer transition-colors"
             data-testid="settings-close"
           >
             ✕
           </button>
         </header>
 
-        <div className="flex flex-none items-center gap-3 border-b border-rule bg-page px-6 py-1.5">
-          <div className="shrink-0 text-[11px] font-bold tracking-[0.14em] uppercase text-faint">{t("Next run")}</div>
+        <div className="flex flex-none items-center gap-3 border-b border-rule bg-nav/80 px-6 py-1.5">
+          <div className="shrink-0 text-[11px] font-bold tracking-[0.12em] uppercase text-copper font-mono">{t("Next run")}</div>
           <div className="min-w-0 truncate font-mono text-[12px] text-ink" data-testid="settings-next-run">
             {ticker} · {analysisDate} · {t(language)} · {t(depthKey)} · {provider} · {quickModel}
           </div>
@@ -351,7 +351,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
         <form id="settings-form" onSubmit={handleSave} className="space-y-0">
           {/* Section 1: Analysis Parameters */}
           <section className="border-b border-rule py-1">
-            <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink mb-1 pb-1 border-b border-ink">
+            <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-accent mb-1.5 pb-1 border-b border-rule">
               {t("1. Analysis Parameters")}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
@@ -365,7 +365,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                   type="text"
                   value={ticker}
                   onChange={(e) => setTicker(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-rule font-grotesk text-sm text-ink bg-paper focus:outline-none focus:border-ink"
+                  className="w-full px-3 py-1.5 rounded-md border border-rule font-grotesk text-sm text-ink bg-page/50 focus:outline-none focus:border-accent focus:bg-paper"
                   required
                 />
               </div>
@@ -380,7 +380,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                   type="date"
                   value={analysisDate}
                   onChange={(e) => setAnalysisDate(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-rule font-grotesk text-sm text-ink bg-paper focus:outline-none focus:border-ink"
+                  className="w-full px-3 py-1.5 rounded-md border border-rule font-grotesk text-sm text-ink bg-page/50 focus:outline-none focus:border-accent focus:bg-paper"
                   required
                 />
               </div>
@@ -394,7 +394,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                   data-testid="settings-language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-rule font-grotesk text-sm text-ink bg-paper focus:outline-none focus:border-ink"
+                  className="w-full px-3 py-1.5 rounded-md border border-rule font-grotesk text-sm text-ink bg-page/50 focus:outline-none focus:border-accent focus:bg-paper"
                 >
                   {(catalog?.languages || ['English', 'Chinese']).map((lang) => (
                     <option key={lang} value={lang}>
@@ -413,7 +413,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                   data-testid="settings-depth"
                   value={depthKey}
                   onChange={(e) => setDepthKey(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-rule font-grotesk text-sm text-ink bg-paper focus:outline-none focus:border-ink"
+                  className="w-full px-3 py-1.5 rounded-md border border-rule font-grotesk text-sm text-ink bg-page/50 focus:outline-none focus:border-accent focus:bg-paper"
                 >
                   {Object.keys(catalog?.depth_options || { 'Deep (5 rounds)': 5 }).map((dk) => (
                     <option key={dk} value={dk}>
@@ -437,13 +437,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                 ]).map((analyst) => (
                   <label
                     key={analyst.id}
-                    className="flex items-center gap-2 p-2.5 border border-rule bg-paper cursor-pointer select-none text-xs hover:border-ink transition-colors"
+                    className="flex items-center gap-2 p-2.5 rounded-md border border-rule bg-paper cursor-pointer select-none text-xs hover:border-accent/60 transition-colors"
                   >
                     <input
                       type="checkbox"
                       checked={selectedAnalysts.includes(analyst.id)}
                       onChange={() => toggleAnalyst(analyst.id)}
-                      className="accent-ink"
+                      className="accent-accent"
                     />
                     <span className="font-medium text-ink">{t(analyst.label)}</span>
                   </label>
@@ -454,7 +454,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
 
           {/* Section 2: LLM Provider & Models */}
           <section className="border-b border-rule py-1">
-            <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink mb-1 pb-1 border-b border-ink">
+            <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-accent mb-1.5 pb-1 border-b border-rule">
               {t("2. LLM Provider & Models")}
             </h2>
 
@@ -468,7 +468,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                   data-testid="settings-provider"
                   value={provider}
                   onChange={(e) => setProvider(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-rule font-grotesk text-sm text-ink bg-paper focus:outline-none focus:border-ink"
+                  className="w-full px-3 py-1.5 rounded-md border border-rule font-grotesk text-sm text-ink bg-page/50 focus:outline-none focus:border-accent focus:bg-paper"
                 >
                   {(catalog?.providers || [{ id: 'deepseek', label: 'TradingAgents · DeepSeek', value: 'deepseek' }]).map((p) => (
                     <option key={p.id} value={p.id}>
@@ -488,7 +488,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                     data-testid="settings-quick-model"
                     value={quickModel}
                     onChange={(e) => setQuickModel(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-rule font-grotesk text-sm text-ink bg-paper focus:outline-none focus:border-ink"
+                    className="w-full px-3 py-1.5 rounded-md border border-rule font-grotesk text-sm text-ink bg-page/50 focus:outline-none focus:border-accent focus:bg-paper"
                   >
                     {modelChoices.quick.map(([label, id]) => (
                       <option key={id} value={id}>
@@ -515,7 +515,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                     data-testid="settings-deep-model"
                     value={deepModel}
                     onChange={(e) => setDeepModel(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-rule font-grotesk text-sm text-ink bg-paper focus:outline-none focus:border-ink"
+                    className="w-full px-3 py-1.5 rounded-md border border-rule font-grotesk text-sm text-ink bg-page/50 focus:outline-none focus:border-accent focus:bg-paper"
                   >
                     {modelChoices.deep.map(([label, id]) => (
                       <option key={id} value={id}>
@@ -554,7 +554,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                   const currentValue = credentialValues[field.env_name] || '';
 
                   return (
-                    <div key={field.env_name} className="p-3 border border-rule bg-paper">
+                    <div key={field.env_name} className="p-3 rounded-lg border border-rule bg-page/50">
                       <div className="flex justify-between items-center mb-1.5">
                         <label
                           htmlFor={`cred-${field.env_name}`}
@@ -564,10 +564,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                           {field.is_required && <span className="text-sell ml-1">*</span>}
                         </label>
                         <span
-                          className={`text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 border ${
+                          className={`text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded border ${
                             isConfigured
-                              ? 'border-green-600 bg-green-50 text-green-800'
-                              : 'border-rule bg-page text-mut'
+                              ? 'border-accent/40 bg-accent-soft text-accent'
+                              : 'border-rule bg-paper text-mut'
                           }`}
                           data-testid={`cred-status-${field.env_name}`}
                         >
@@ -588,7 +588,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                               [field.env_name]: e.target.value,
                             }))
                           }
-                          className="w-full pr-16 px-3 py-1.5 border border-ink font-grotesk text-sm text-ink bg-paper focus:outline-none focus:ring-1 focus:ring-ink"
+                          className="w-full pr-16 px-3 py-1.5 rounded-md border border-rule font-grotesk text-sm text-ink bg-paper focus:outline-none focus:border-accent"
                         />
                         <button
                           type="button"
@@ -598,7 +598,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                               [field.env_name]: !prev[field.env_name],
                             }))
                           }
-                          className="absolute right-2 px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-mut hover:text-ink bg-paper border border-rule cursor-pointer"
+                          className="absolute right-2 px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider text-mut hover:text-ink bg-page border border-rule cursor-pointer"
                         >
                           {isRevealed ? t("Hide") : t("Show")}
                         </button>
@@ -617,17 +617,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
 
           {/* Section 4: Advanced Settings & Data Vendors */}
           <section className="border-b border-rule py-1">
-            <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink mb-1 pb-1 border-b border-ink">
+            <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-accent mb-1.5 pb-1 border-b border-rule">
               {t("4. Advanced Settings & Data Vendors")}
             </h2>
 
             <div className="space-y-4">
-              <label className="flex items-center gap-2 p-2 border border-rule bg-paper cursor-pointer select-none text-xs">
+              <label className="flex items-center gap-2 p-2 rounded-md border border-rule bg-paper cursor-pointer select-none text-xs">
                 <input
                   type="checkbox"
                   checked={checkpointEnabled}
                   onChange={(e) => setCheckpointEnabled(e.target.checked)}
-                  className="accent-ink"
+                  className="accent-accent"
                 />
                 <span className="font-semibold text-ink">{t("Enable Graph Checkpoints")}</span>
               </label>
@@ -646,7 +646,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                     placeholder="0.7"
                     value={temperature}
                     onChange={(e) => setTemperature(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-rule font-grotesk text-sm text-ink bg-paper focus:outline-none focus:border-ink"
+                    className="w-full px-3 py-1.5 rounded-md border border-rule font-grotesk text-sm text-ink bg-page/50 focus:outline-none focus:border-accent focus:bg-paper"
                   />
                 </div>
 
@@ -662,7 +662,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                     placeholder="3"
                     value={maxRetries}
                     onChange={(e) => setMaxRetries(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-rule font-grotesk text-sm text-ink bg-paper focus:outline-none focus:border-ink"
+                    className="w-full px-3 py-1.5 rounded-md border border-rule font-grotesk text-sm text-ink bg-page/50 focus:outline-none focus:border-accent focus:bg-paper"
                   />
                 </div>
               </div>
@@ -687,7 +687,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
                             [vendorKey]: e.target.value,
                           }))
                         }
-                        className="w-full px-2.5 py-1.5 border border-rule font-grotesk text-xs text-ink bg-paper focus:outline-none focus:border-ink"
+                        className="w-full px-2.5 py-1.5 rounded-md border border-rule font-grotesk text-xs text-ink bg-page/50 focus:outline-none focus:border-accent focus:bg-paper"
                       />
                     </div>
                   ))}
@@ -701,14 +701,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
 
         {/* Pinned actions. Outside the scroll area so Save is always reachable
             and the body only ever has to fit the configuration itself. */}
-        <footer className="flex-none border-t border-ink px-6 py-3 flex items-center gap-3">
+        <footer className="flex-none border-t border-rule bg-page/60 px-6 py-3 flex items-center gap-3">
           <span className="font-mono text-[11px] text-mut" data-testid="settings-dirty">
             {isSaving ? t("saving…") : t("writes ~/.tradingagents/ui_preferences.json")}
           </span>
           <button
             type="button"
             onClick={close}
-            className="ml-auto px-4 py-2 text-[11px] font-semibold uppercase tracking-wider border border-ink bg-transparent text-ink hover:bg-page cursor-pointer transition-colors"
+            className="ml-auto px-4 py-2 rounded-lg text-xs font-semibold border border-rule bg-paper text-ink hover:bg-page cursor-pointer transition-colors"
           >
             {t("Discard")}
           </button>
@@ -716,7 +716,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
             type="submit"
             form="settings-form"
             disabled={isSaving}
-            className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider bg-ink text-paper border border-ink hover:bg-transparent hover:text-ink cursor-pointer disabled:opacity-50 transition-colors"
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-accent text-paper border border-accent hover:bg-accent-hover cursor-pointer disabled:opacity-50 transition-colors"
             data-testid="settings-save-button"
           >
             {isSaving ? t("Saving…") : t("Save preferences")}

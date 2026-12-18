@@ -24,12 +24,12 @@ export const AgentCollapsibleBlock: React.FC<AgentCollapsibleBlockProps> = ({
   return (
     <article
       id={blockId}
-      className="border border-rule bg-paper mb-4 overflow-hidden"
+      className="rounded-xl border border-rule bg-paper mb-4 overflow-hidden shadow-[var(--shadow-soft)]"
       data-testid={`agent-block-${sectionSlug}-${block.slug}`}
     >
       {/* Agent Block Header */}
       <div
-        className="flex items-center justify-between px-5 py-3.5 bg-paper hover:bg-page/50 transition-colors cursor-pointer select-none border-b border-rule-2"
+        className={`flex items-center justify-between px-5 py-3.5 bg-paper hover:bg-page/60 transition-colors cursor-pointer select-none ${isOpen ? 'border-b border-rule-2' : ''}`}
         onClick={onToggle}
       >
         <div className="flex items-baseline gap-3">
@@ -103,19 +103,19 @@ export const AgentCollapsibleBlock: React.FC<AgentCollapsibleBlockProps> = ({
               ol: ({ ...props }) => <ol className="list-decimal pl-5 mb-3 space-y-1" {...props} />,
               li: ({ ...props }) => <li className="leading-relaxed" {...props} />,
               blockquote: ({ ...props }) => (
-                <blockquote className="border-l-2 border-rule pl-4 my-3 text-mut italic" {...props} />
+                <blockquote className="border-l-2 border-accent/60 bg-nav/40 rounded-r-md pl-4 py-1.5 my-3 text-mut italic" {...props} />
               ),
               code: ({ className, children, ...props }) => {
                 const isInline = !className && typeof children === 'string' && !children.includes('\n');
                 if (isInline) {
                   return (
-                    <code className="font-mono text-xs bg-page px-1.5 py-0.5 border border-rule-2 text-ink" {...props}>
+                    <code className="font-mono text-xs bg-nav px-1.5 py-0.5 rounded border border-rule-2 text-ink" {...props}>
                       {children}
                     </code>
                   );
                 }
                 return (
-                  <pre className="font-mono text-xs bg-page p-3 border border-rule overflow-x-auto my-3 text-ink-2">
+                  <pre className="font-mono text-xs bg-nav p-3 rounded-lg border border-rule overflow-x-auto my-3 text-ink-2">
                     <code {...props}>{children}</code>
                   </pre>
                 );

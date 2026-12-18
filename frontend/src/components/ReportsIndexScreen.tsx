@@ -43,14 +43,14 @@ export const ReportsIndexScreen: React.FC<ReportsIndexScreenProps> = ({ onNaviga
   }, [refreshKey]);
 
   return (
-    <div className="min-h-screen bg-paper flex flex-col font-grotesk" data-testid="reports-index-screen">
+    <div className="min-h-screen bg-page flex flex-col font-grotesk" data-testid="reports-index-screen">
       {/* Main Container */}
-      <main className="p-10 max-w-5xl">
-        <div className="border-b border-ink pb-3 mb-8">
-          <div className="mb-1 text-xs text-mut">
+      <main className="w-full max-w-5xl mx-auto px-4 sm:px-8 lg:px-10 py-8 sm:py-10">
+        <div className="border-b border-rule pb-4 mb-7">
+          <div className="mb-1.5 text-[11px] font-bold tracking-[0.12em] uppercase text-accent">
             {t(reports.length === 1 ? '{count} REPORT ARCHIVED' : '{count} REPORTS ARCHIVED', { count: reports.length })}
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink m-0">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink m-0">
             {t("Historical Analysis Reports")}
           </h1>
           <p className="text-sm text-mut mt-1.5 m-0">
@@ -65,13 +65,13 @@ export const ReportsIndexScreen: React.FC<ReportsIndexScreenProps> = ({ onNaviga
         )}
 
         {error && (
-          <div className="p-4 border border-sell/40 bg-sell/5 text-sell text-sm">
+          <div className="p-4 rounded-xl border border-sell/30 bg-sell/5 text-sell text-sm">
             {t("Failed to load reports:")} {error}
           </div>
         )}
 
         {!loading && !error && reports.length === 0 && (
-          <div className="py-16 text-center text-mut" data-testid="reports-empty">
+          <div className="py-16 px-6 rounded-2xl border border-rule bg-paper text-center text-mut shadow-[var(--shadow-soft)]" data-testid="reports-empty">
             <div className="text-base font-semibold text-ink mb-1">{t("No reports found")}</div>
             <p className="text-xs text-faint max-w-md mx-auto m-0">
               {t("Completed runs automatically save multi-agent analysis reports to the logs directory.")}
@@ -80,8 +80,8 @@ export const ReportsIndexScreen: React.FC<ReportsIndexScreenProps> = ({ onNaviga
         )}
 
         {!loading && !error && reports.length > 0 && (
-          <div className="border border-rule divide-y divide-rule bg-paper shadow-sm" data-testid="reports-table">
-            <div className="grid grid-cols-[140px_140px_1fr_120px] px-5 py-3 bg-page text-xs font-bold tracking-[0.13em] uppercase text-faint select-none">
+          <div className="rounded-xl border border-rule divide-y divide-rule-2 bg-paper shadow-[var(--shadow-card)] overflow-hidden" data-testid="reports-table">
+            <div className="grid grid-cols-[minmax(84px,130px)_minmax(96px,136px)_minmax(0,1fr)_auto] gap-3 px-4 sm:px-5 py-3 bg-nav/75 text-[11px] font-bold tracking-[0.12em] uppercase text-faint select-none">
               <div>{t("Ticker")}</div>
               <div>{t("Trade Date")}</div>
               <div>{t("Verdict Rating")}</div>
@@ -90,29 +90,37 @@ export const ReportsIndexScreen: React.FC<ReportsIndexScreenProps> = ({ onNaviga
 
             {reports.map((rep) => {
               const rating = rep.verdict?.rating;
-              let ratingColor = 'text-hold bg-hold/10 border-hold/30';
+              let ratingColor = 'text-hold bg-hold/10 border-hold/25';
               if (rating === 'Buy' || rating === 'Overweight') {
-                ratingColor = 'text-buy bg-buy/10 border-buy/30';
+                ratingColor = 'text-buy bg-buy/10 border-buy/25';
               } else if (rating === 'Underweight' || rating === 'Sell') {
-                ratingColor = 'text-sell bg-sell/10 border-sell/30';
+                ratingColor = 'text-sell bg-sell/10 border-sell/25';
               }
+              const href = `/reports/${encodeURIComponent(rep.ticker)}/${encodeURIComponent(rep.trade_date)}`;
 
               return (
-                <div
+                <a
                   key={`${rep.ticker}-${rep.trade_date}`}
-                  onClick={() => onNavigate(`/reports/${rep.ticker}/${rep.trade_date}`)}
-                  className="grid grid-cols-[140px_140px_1fr_120px] px-5 py-4 items-center hover:bg-page/40 transition-colors cursor-pointer text-sm"
+                  href={href}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    onNavigate(href);
+                  }}
+                  className="grid grid-cols-[minmax(84px,130px)_minmax(96px,136px)_minmax(0,1fr)_auto] gap-3 px-4 sm:px-5 py-3.5 items-center hover:bg-page/70 focus-visible:outline-none focus-visible:bg-accent-soft/50 transition-colors cursor-pointer text-sm no-underline text-inherit"
                   data-testid={`report-row-${rep.ticker}-${rep.trade_date}`}
                 >
-                  <div className="font-bold tracking-tight text-ink text-base">
-                    {rep.ticker}
+                  <div>
+                    <span className="inline-block px-2 py-0.5 rounded bg-accent-soft text-accent font-mono font-semibold text-xs tracking-wide">
+                      {rep.ticker}
+                    </span>
                   </div>
-                  <div className="text-mut text-xs tracking-wider num font-mono">
+                  <div className="text-mut text-xs tracking-wide num font-mono">
                     {rep.trade_date}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
                     {rating ? (
-                      <span className={`px-2 py-0.5 text-xs font-semibold tracking-wider uppercase border ${ratingColor}`}>
+                      <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold tracking-wider uppercase border ${ratingColor}`}>
                         {t(rating)}
                       </span>
                     ) : (
@@ -124,10 +132,10 @@ export const ReportsIndexScreen: React.FC<ReportsIndexScreenProps> = ({ onNaviga
                       </span>
                     )}
                   </div>
-                  <div className="text-right text-xs text-mut font-semibold tracking-wider num">
+                  <div className="text-right text-xs text-accent font-semibold tracking-wide num whitespace-nowrap">
                     {rep.sections_count} {t("sections →")}
                   </div>
-                </div>
+                </a>
               );
             })}
           </div>
