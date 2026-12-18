@@ -55,15 +55,21 @@ def _run_for_client(run: RunHeader, request: Request) -> RunHeader:
 
 
 @router.get("/engines")
-def available_engines(request: Request) -> dict[str, bool]:
+def available_engines(request: Request) -> dict[str, Any]:
     """Describe the opt-in v1 engine without exposing local paths or credentials."""
     registry = get_registry(request)
     local = _is_local(request)
-    status = {"research_v1": local and registry.research_available, "legacy": registry.legacy_available}
+    status: dict[str, Any] = {"research_v1": local and registry.research_available, "legacy": registry.legacy_available}
     if local and registry.updater is not None:
         status["research_auto_update"] = True
     if local and registry.desktop_setup is not None:
         status["desktop_setup"] = True
+    if local:
+        model, version = registry.research_summary()
+        if model:
+            status["research_model"] = model
+        if version:
+            status["research_version"] = version
     return status
 
 
