@@ -7,9 +7,14 @@ interface SettingsScreenProps {
   onNavigate: (path: string) => void;
   onClose?: () => void;
   desktopSetup?: React.ReactNode;
+  researchEngine?: {
+    available: boolean;
+    model?: string;
+    version?: string;
+  };
 }
 
-export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onClose, desktopSetup }) => {
+export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onClose, desktopSetup, researchEngine }) => {
   const { t } = useLocale();
   // Rendered as a modal drawer over the current screen. Closing returns to
   // whatever was behind it; onNavigate is the fallback for direct /settings hits.
@@ -324,10 +329,30 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate, onCl
           </button>
         </header>
 
-        <div className="flex flex-none items-center gap-3 border-b border-rule bg-nav/80 px-6 py-1.5">
-          <div className="shrink-0 text-[11px] font-bold tracking-[0.12em] uppercase text-copper font-mono">{t("Next run")}</div>
-          <div className="min-w-0 truncate font-mono text-[12px] text-ink" data-testid="settings-next-run">
-            {ticker} · {analysisDate} · {t(language)} · {t(depthKey)} · {provider} · {quickModel}
+        {/* Upstream v1 primary engine status + Classic v0.5.0 summary */}
+        <div className="flex-none border-b border-rule bg-nav/80 px-6 py-2 space-y-1.5">
+          <div className="flex items-center gap-2.5 text-[12px]" data-testid="settings-v1-status">
+            <span className="shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-accent">
+              {t("Research v1")}
+            </span>
+            <span className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold ${
+              researchEngine?.available
+                ? 'bg-accent-soft text-accent'
+                : 'bg-copper-soft text-copper'
+            }`}>
+              {researchEngine?.available
+                ? (researchEngine.version ? `v${researchEngine.version}` : t("Ready"))
+                : t("Not Configured")}
+            </span>
+            <span className="min-w-0 truncate font-mono text-[11.5px] text-ink">
+              {researchEngine?.model || t("Set TRADINGAGENTS_RESEARCH_MODEL or Desktop Setup")}
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <div className="shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-copper">{t("Classic next run")}</div>
+            <div className="min-w-0 truncate font-mono text-[11.5px] text-mut" data-testid="settings-next-run">
+              {ticker} · {analysisDate} · {t(language)} · {t(depthKey)} · {provider} · {quickModel}
+            </div>
           </div>
         </div>
 

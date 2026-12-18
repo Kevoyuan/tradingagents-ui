@@ -64,6 +64,8 @@ const splitSources = (markdown: string) => {
 
 interface ResearchScreenProps {
   available: boolean | null;
+  researchModel?: string;
+  researchVersion?: string;
   availabilityError: boolean;
   onboarding?: React.ReactNode;
   header: RunHeader | null;
@@ -86,7 +88,7 @@ const Markdown = ({ children }: { children: string }) =>
   <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>{children}</ReactMarkdown>;
 
 export function ResearchScreen({
-  available, availabilityError, onboarding, header, selectedId, fullReport, events, elapsed, busy, cancelling,
+  available, researchModel, researchVersion, availabilityError, onboarding, header, selectedId, fullReport, events, elapsed, busy, cancelling,
   cancelError, activeAgent, onClassic, onCancel, onNavigate, onAdoptActive, onStart,
 }: ResearchScreenProps) {
   const { t, locale } = useLocale();
@@ -304,13 +306,32 @@ export function ResearchScreen({
         )}
         {!markdown && !active && archiveError?.id === run.run_id &&
           <p className="mt-3 text-sm text-mut">{t(archiveError.message)}</p>}
-        {!fullReport && currentEvents.length > 0 && <details className="mt-4 border-t border-rule-2 pt-3 text-sm text-mut">
-          <summary className="cursor-pointer font-medium hover:text-ink">{t("Run activity")}</summary>
-          <ol className="mt-2 space-y-1 font-mono text-xs">
-            {currentEvents.filter(event => event.kind === 'agent_status').slice(-20).map(event =>
-              <li key={event.seq}>{String(event.payload.agent || event.agent || 'Agent')} · {t(String(event.payload.status || ''))}</li>)}
-          </ol>
-        </details>}
+        {!fullReport && currentEvents.length > 0 && (active ? (
+          <section className="mt-5 rounded-lg border border-rule bg-page/70 px-4 py-3 text-sm" aria-label={t("Run activity")}>
+            <div className="desk-section-label mb-2">{t("Run activity")}</div>
+            <ol className="space-y-1.5 font-mono text-xs text-ink-2">
+              {currentEvents.filter(event => event.kind === 'agent_status').slice(-20).map(event => {
+                const st = String(event.payload.status || '');
+                return (
+                  <li key={event.seq} className="flex items-center gap-2">
+                    <span className={`inline-block h-1.5 w-1.5 rounded-full ${st === 'running' ? 'bg-accent' : 'bg-faint'}`} aria-hidden="true" />
+                    <span className={st === 'running' ? 'font-semibold text-ink' : 'text-mut'}>
+                      {String(event.payload.agent || event.agent || 'Agent')} · {t(st)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        ) : (
+          <details className="mt-4 border-t border-rule-2 pt-3 text-sm text-mut">
+            <summary className="cursor-pointer font-medium hover:text-ink">{t("Run activity")}</summary>
+            <ol className="mt-2 space-y-1 font-mono text-xs">
+              {currentEvents.filter(event => event.kind === 'agent_status').slice(-20).map(event =>
+                <li key={event.seq}>{String(event.payload.agent || event.agent || 'Agent')} · {t(String(event.payload.status || ''))}</li>)}
+            </ol>
+          </details>
+        ))}
       </>}
       {!run && <p className="text-sm text-mut">{t(detailError || 'Loading research…')}</p>}
     </section>
@@ -394,7 +415,14 @@ export function ResearchScreen({
                     <form onSubmit={start} className="desk-composer" data-compact={Boolean(run || selectedId)} aria-label={t("Research composer")}>
                       <div className="desk-composer-head">
                         <label className="desk-composer-title" htmlFor="research-question">{t("Research question")}</label>
-                        {draft.parent && <button type="button" className={outline} onClick={() => setDraft(old => ({ ...old, parent: undefined }))}>{t("Clear context")}</button>}
+                        <div className="flex items-center gap-2">
+                          {researchModel && (
+                            <span className="rounded bg-nav px-2 py-0.5 font-mono text-[11px] text-mut" data-testid="research-engine-model">
+                              {researchVersion ? `v${researchVersion} · ` : ''}{researchModel}
+                            </span>
+                          )}
+                          {draft.parent && <button type="button" className={outline} onClick={() => setDraft(old => ({ ...old, parent: undefined }))}>{t("Clear context")}</button>}
+                        </div>
                       </div>
                       {draft.parent && <p className="desk-context break-words">{t("Using run")} {draft.parent.id} {t("as context:")} {draft.parent.question}</p>}
                       <textarea ref={questionRef} id="research-question" className={field} rows={run ? 2 : 3} maxLength={4000} required

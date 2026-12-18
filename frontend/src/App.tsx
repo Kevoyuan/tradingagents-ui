@@ -18,7 +18,14 @@ import { useRunEvents } from './hooks/useRunEvents';
 import { AgentInfo, AgentStatus, StageInfo, TeamName, Verdict } from './types';
 
 // Default initial roster of 12 agents
-type EngineAvailability = { research_v1: boolean; legacy: boolean; research_auto_update?: boolean; desktop_setup?: boolean };
+type EngineAvailability = {
+  research_v1: boolean;
+  legacy: boolean;
+  research_auto_update?: boolean;
+  desktop_setup?: boolean;
+  research_model?: string;
+  research_version?: string;
+};
 
 const INITIAL_ROSTER: { slug: string; name: string; team: TeamName }[] = [
   { slug: 'market', name: 'Market Analyst', team: 'analyst' },
@@ -396,6 +403,8 @@ export const App: React.FC = () => {
             selectedId={researchMatch?.[1]}
             fullReport={Boolean(researchMatch?.[2])}
             available={engines?.research_v1 ?? null}
+            researchModel={engines?.research_model}
+            researchVersion={engines?.research_version}
             availabilityError={availabilityError}
             onboarding={engines?.desktop_setup && !engines.research_v1 && !researchMatch ? (
               <DesktopWelcome busy={isLoading || isRunActive} onSaved={() => {
@@ -488,6 +497,11 @@ export const App: React.FC = () => {
       {/* Settings opens as a modal drawer over whatever is behind it, so a
           running analysis stays mounted and visible through the scrim. */}
       {isSettings && <SettingsScreen onNavigate={navigate} onClose={() => navigate('/')}
+        researchEngine={engines ? {
+          available: engines.research_v1,
+          model: engines.research_model,
+          version: engines.research_version,
+        } : undefined}
         desktopSetup={engines?.desktop_setup ? <DesktopSetupForm onSaved={() => {
           setEngines(previous => previous ? { ...previous, research_v1: true } : previous);
         }} /> : undefined} />}

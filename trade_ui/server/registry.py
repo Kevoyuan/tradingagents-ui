@@ -200,6 +200,13 @@ class RunRegistry:
     def research_available(self) -> bool:
         return self._research_engine() is not None
 
+    def research_summary(self) -> tuple[str, str]:
+        """Return non-secret (model, version) metadata for the local v1 engine."""
+        model, _ = self._research_profile()
+        engine = self._research_engine(model)
+        version = engine[1] if engine is not None else ""
+        return model, version
+
     @property
     def legacy_available(self) -> bool:
         return self.settings.use_stub or tradingagents_compatibility().compatible
